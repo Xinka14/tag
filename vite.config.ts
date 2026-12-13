@@ -2,10 +2,9 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   server: {
-    allowedHosts: [
-      '.trycloudflare.com',
-    ],
+    allowedHosts: [".trycloudflare.com"],
   },
+  base: "/tag/",
   resolve: {
     alias: {
       vue: "vue/dist/vue.esm-bundler.js",
