@@ -1,5 +1,10 @@
-const CACHE_NAME = "tag-cache-v1";
-const PRECACHE_URLS = ["/", "/manifest.webmanifest", "/tag-icon.svg"];
+const CACHE_NAME = "tag-cache-v2";
+const APP_ROOT_URL = self.registration.scope;
+const PRECACHE_URLS = [
+  APP_ROOT_URL,
+  new URL("manifest.webmanifest", APP_ROOT_URL).href,
+  new URL("tag-icon.svg", APP_ROOT_URL).href,
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -40,7 +45,7 @@ self.addEventListener("fetch", (event) => {
         const cached = await caches.match(request);
         if (cached) return cached;
         if (request.mode === "navigate") {
-          const shell = await caches.match("/");
+          const shell = await caches.match(APP_ROOT_URL);
           if (shell) return shell;
         }
         return Response.error();

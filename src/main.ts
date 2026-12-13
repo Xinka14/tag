@@ -546,9 +546,11 @@ function Game() {
     window.addEventListener("resize", handleResize);
     document.addEventListener("visibilitychange", handleVisibility);
     if (import.meta.env.PROD && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
-        console.error("Service worker registration failed:", error);
-      });
+      navigator.serviceWorker
+        .register(`${import.meta.env.BASE_URL}sw.js`)
+        .catch((error: unknown) => {
+          console.error("Service worker registration failed:", error);
+        });
     }
   });
   onUnmounted(() => {
