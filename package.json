@@ -8,6 +8,9 @@
     "build": "tsc && vp build",
     "preview": "vp preview"
   },
+  "dependencies": {
+    "vue": "^3.5.47"
+  },
   "devDependencies": {
     "typescript": "~7.0.2",
     "vite": "catalog:",

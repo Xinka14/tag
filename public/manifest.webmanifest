@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "追追追 — 家庭追逐战",
+  "short_name": "追追追",
+  "description": "今天谁也别想跑！快来和妈妈一起玩家庭追逐战。",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#eaf3e4",
+  "theme_color": "#eaf3e4",
+  "icons": [
+    {
+      "src": "/tag-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
