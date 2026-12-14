@@ -486,6 +486,10 @@ function Game() {
     transformedUntil = gameSeconds + GAME_CONFIG.player.transformDuration;
   }
 
+  function transformPointerUp(event: PointerEvent) {
+    if (event.pointerType === "touch") activateTransform();
+  }
+
   function handleVisibility() {
     // 页面切到后台时自动暂停，避免隐藏状态下继续计算游戏时间。
     if (document.hidden && phase.value === "running") togglePause();
@@ -573,6 +577,7 @@ function Game() {
     restartGame,
     togglePause,
     activateTransform,
+    transformPointerUp,
     pointerDown,
     updateJoystick,
     pointerUp,
@@ -620,7 +625,7 @@ createApp({
           <span class="control-caption">按住移动</span>
         </div>
 
-        <button class="transform-button" :class="{ ready: rage >= 100, charging: rage > 0 && rage < 100 }" :style="{ '--rage': rage + '%' }" type="button" @click="activateTransform" aria-label="使用变身技能">
+        <button class="transform-button" :class="{ ready: rage >= 100, charging: rage > 0 && rage < 100 }" :style="{ '--rage': rage + '%' }" type="button" @pointerup="transformPointerUp" @click="activateTransform" aria-label="使用变身技能">
           <span class="transform-aura"></span><span class="transform-icon">⚡</span><span class="transform-label">暴走变身</span><span class="transform-state">{{ rage >= 100 ? '点击释放' : '怒气未满' }}</span>
         </button>
 

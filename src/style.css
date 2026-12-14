@@ -716,7 +716,7 @@ button {
     inset 0 0 0 3px rgba(99, 116, 92, 0.12);
   color: #737d6d;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: none;
 }
 
 .transform-button.ready {
