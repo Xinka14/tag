@@ -177,6 +177,13 @@ button {
   font-size: 17px;
 }
 
+.captured-slot img {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .captured-slot.captured {
   border: 1px solid #b7d786;
   background: #e8f7cf;
@@ -416,6 +423,7 @@ button {
   background: linear-gradient(145deg, #fff, #f1eee6);
   font-size: calc(var(--diameter, 48px) * 0.62);
   line-height: 1;
+  object-fit: cover;
 }
 
 .actor.mom {

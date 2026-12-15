@@ -1,0 +1,562 @@
+import { onMounted, onUnmounted, reactive, ref } from "vue";
+import { CHARACTER_ASSETS } from "../characterAssets";
+import { GAME_CONFIG, type CharacterId } from "../gameConfig";
+import type { Actor, ActorKind, Item, Phase } from "../gameTypes";
+
+export function useGame() {
+  const phase = ref<Phase>("ready");
+  const elapsed = ref(0);
+  const rage = ref(0);
+  const caught = ref<CharacterId[]>([]);
+  const joystickPosition = reactive({ x: 0, y: 0, active: false });
+  const world = ref<HTMLDivElement | null>(null);
+  const pauseLabel = ref("暂停");
+
+  let actors: Actor[] = [];
+  let items: Item[] = [];
+  let rafId = 0;
+  let lastFrame = 0;
+  let uiTick = 0;
+  let worldWidth = GAME_CONFIG.world.width;
+  let worldHeight = GAME_CONFIG.world.height;
+  let worldScale = 1;
+  let rageValue = 0;
+  let gameSeconds = 0;
+  let transformedUntil = 0;
+  let stunnedUntil = 0;
+  let forcedToMoney = false;
+  let moneyItem: Item | null = null;
+  let joystickPointer: number | null = null;
+
+  const characterNames: Record<CharacterId, string> = {
+    mom: "妈妈",
+    dad: "爸爸",
+    sister: "姐姐",
+    brother: "弟弟",
+  };
+
+  function getMainActor() {
+    return actors.find((actor) => actor.kind === "mom");
+  }
+
+  function setRage(value: number) {
+    rageValue = Math.max(0, Math.min(100, value));
+    rage.value = Math.floor(rageValue);
+    getMainActor()?.element.style.setProperty("--rage", `${rageValue}%`);
+  }
+
+  function moveActor(actor: Actor, dx: number, dy: number, distance: number) {
+    const minX = actor.radius;
+    const maxX = worldWidth - actor.radius;
+    const minY = actor.radius;
+    const maxY = worldHeight - actor.radius;
+    actor.x = Math.max(minX, Math.min(maxX, actor.x + dx * distance));
+    actor.y = Math.max(minY, Math.min(maxY, actor.y + dy * distance));
+  }
+
+  function getActorImage(kind: ActorKind, scared = false) {
+    if (kind === "clone")
+      return scared ? CHARACTER_ASSETS.sister.scared : CHARACTER_ASSETS.sister.normal;
+    return kind === "mom"
+      ? CHARACTER_ASSETS.mom.normal
+      : scared
+        ? CHARACTER_ASSETS[kind].scared
+        : CHARACTER_ASSETS[kind].normal;
+  }
+
+  function createActorElement(kind: ActorKind) {
+    const element = document.createElement("div");
+    const realKind: CharacterId = kind === "clone" ? "sister" : kind;
+    element.className = `actor ${realKind}${kind === "clone" ? " clone" : ""}`;
+    element.setAttribute("aria-label", kind === "clone" ? "姐姐的分身" : characterNames[realKind]);
+    const image = document.createElement("img");
+    image.className = "actor-face";
+    image.src = getActorImage(kind);
+    image.alt = kind === "clone" ? "姐姐的分身" : characterNames[realKind];
+    image.draggable = false;
+    const name = document.createElement("span");
+    name.className = "actor-name";
+    name.textContent = kind === "clone" ? "分身" : characterNames[realKind];
+    const ring = document.createElement("span");
+    ring.className = "actor-ring";
+    element.append(image, name, ring);
+    return element;
+  }
+
+  function syncActor(actor: Actor) {
+    actor.element.style.transform = `translate3d(${actor.x * worldScale}px, ${actor.y * worldScale}px, 0) translate(-50%, -50%)`;
+    actor.element.style.setProperty("--diameter", `${actor.radius * 2 * worldScale}px`);
+    if (actor.kind !== "mom" && actor.kind !== "clone") {
+      const maxCooldown = GAME_CONFIG.npcs[actor.kind].cooldown;
+      actor.element.style.setProperty(
+        "--cooldown",
+        `${Math.max(0, Math.min(1, actor.cooldown / maxCooldown)) * 100}%`,
+      );
+    }
+  }
+
+  function makeActor(kind: ActorKind, x: number, y: number, options?: Partial<Actor>): Actor {
+    const profile =
+      kind === "clone"
+        ? GAME_CONFIG.npcs.sister
+        : kind === "mom"
+          ? GAME_CONFIG.player
+          : GAME_CONFIG.npcs[kind];
+    const element = createActorElement(kind);
+    world.value?.append(element);
+    const actor: Actor = {
+      kind,
+      x,
+      y,
+      radius: profile.radius,
+      speed: profile.speed,
+      element,
+      cooldown: 0,
+      wander: Math.random() * Math.PI * 2,
+      expiresAt: 0,
+      alive: true,
+      ...options,
+    };
+    if (kind === "mom") actor.element.style.setProperty("--rage", `${rageValue}%`);
+    return actor;
+  }
+
+  function clearWorld() {
+    actors.forEach((actor) => actor.element.remove());
+    items.forEach((item) => item.element.remove());
+    actors = [];
+    items = [];
+    moneyItem = null;
+  }
+
+  function resetGame(startImmediately: boolean) {
+    clearWorld();
+    gameSeconds = 0;
+    elapsed.value = 0;
+    transformedUntil = 0;
+    stunnedUntil = 0;
+    forcedToMoney = false;
+    caught.value = [];
+    setRage(0);
+    actors = [
+      makeActor(
+        "mom",
+        GAME_CONFIG.spawns.mom.x * worldWidth,
+        GAME_CONFIG.spawns.mom.y * worldHeight,
+      ),
+      makeActor(
+        "dad",
+        GAME_CONFIG.spawns.dad.x * worldWidth,
+        GAME_CONFIG.spawns.dad.y * worldHeight,
+      ),
+      makeActor(
+        "sister",
+        GAME_CONFIG.spawns.sister.x * worldWidth,
+        GAME_CONFIG.spawns.sister.y * worldHeight,
+      ),
+      makeActor(
+        "brother",
+        GAME_CONFIG.spawns.brother.x * worldWidth,
+        GAME_CONFIG.spawns.brother.y * worldHeight,
+      ),
+    ];
+    actors.forEach(syncActor);
+    pauseLabel.value = "暂停";
+    phase.value = startImmediately ? "running" : "ready";
+  }
+
+  function createItemElement(kind: Item["kind"]) {
+    const element = document.createElement("div");
+    element.className = `item ${kind}`;
+    element.textContent = kind === "money" ? "💰" : "⚽";
+    element.setAttribute("aria-label", kind === "money" ? "钱" : "足球");
+    return element;
+  }
+
+  function addItem(kind: Item["kind"], x: number, y: number) {
+    const element = createItemElement(kind);
+    world.value?.append(element);
+    const item: Item = { kind, x, y, element, alive: true };
+    items.push(item);
+    return item;
+  }
+
+  function spawnMoney() {
+    const mom = getMainActor();
+    if (!mom || moneyItem) return;
+    const magnitude = Math.hypot(joystickPosition.x, joystickPosition.y);
+    const dx = magnitude > 0.1 ? joystickPosition.x / magnitude : 0;
+    const dy = magnitude > 0.1 ? joystickPosition.y / magnitude : 0;
+    const distance = GAME_CONFIG.items.moneyThrowDistance;
+    moneyItem = addItem(
+      "money",
+      Math.max(30, Math.min(worldWidth - 30, mom.x - dx * distance)),
+      Math.max(30, Math.min(worldHeight - 30, mom.y - dy * distance)),
+    );
+    forcedToMoney = true;
+  }
+
+  function spawnClones(now: number, sister: Actor) {
+    const clones: Actor[] = [];
+    for (let index = 0; index < GAME_CONFIG.npcs.sister.cloneCount; index += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const distance = sister.radius * 2.8;
+      clones.push(
+        makeActor(
+          "clone",
+          Math.max(30, Math.min(worldWidth - 30, sister.x + Math.cos(angle) * distance)),
+          Math.max(30, Math.min(worldHeight - 30, sister.y + Math.sin(angle) * distance)),
+          { expiresAt: now + GAME_CONFIG.npcs.sister.cloneDuration },
+        ),
+      );
+    }
+    if (Math.random() < GAME_CONFIG.npcs.sister.swapChance && clones[0]) {
+      const first = clones[0];
+      const oldX = sister.x;
+      const oldY = sister.y;
+      sister.x = first.x;
+      sister.y = first.y;
+      first.x = oldX;
+      first.y = oldY;
+    }
+    actors.push(...clones);
+  }
+
+  function kickBall(brother: Actor, mom: Actor) {
+    const dx = mom.x - brother.x;
+    const dy = mom.y - brother.y;
+    const length = Math.hypot(dx, dy) || 1;
+    addItem("ball", brother.x + (dx / length) * 36, brother.y + (dy / length) * 36);
+  }
+
+  function distanceSquared(a: Actor, b: Actor) {
+    const dx = a.x - b.x;
+    const dy = a.y - b.y;
+    return dx * dx + dy * dy;
+  }
+
+  function removeActor(actor: Actor) {
+    actor.alive = false;
+    actor.element.remove();
+    actors = actors.filter((candidate) => candidate !== actor);
+  }
+
+  function removeItem(item: Item) {
+    item.alive = false;
+    item.element.remove();
+    items = items.filter((candidate) => candidate !== item);
+    if (item === moneyItem) {
+      moneyItem = null;
+      forcedToMoney = false;
+    }
+  }
+
+  function catchActor(actor: Actor) {
+    if (actor.kind === "clone") {
+      removeActor(actor);
+      setRage(rageValue + GAME_CONFIG.npcs.sister.cloneRage);
+      return;
+    }
+    if (actor.kind === "mom") return;
+    removeActor(actor);
+    caught.value = [...caught.value, actor.kind];
+    if (caught.value.length === 3) {
+      phase.value = "won";
+      transformedUntil = 0;
+    }
+  }
+
+  function steerNpc(actor: Actor, mom: Actor, dt: number) {
+    const dx = actor.x - mom.x;
+    const dy = actor.y - mom.y;
+    const distance = Math.hypot(dx, dy) || 1;
+    let steerX = (dx / distance) * GAME_CONFIG.steering.player;
+    let steerY = (dy / distance) * GAME_CONFIG.steering.player;
+
+    const edge = GAME_CONFIG.steering.wallRange;
+    if (actor.x < edge) steerX += ((edge - actor.x) / edge) * GAME_CONFIG.steering.wall;
+    if (worldWidth - actor.x < edge)
+      steerX -= ((edge - (worldWidth - actor.x)) / edge) * GAME_CONFIG.steering.wall;
+    if (actor.y < edge) steerY += ((edge - actor.y) / edge) * GAME_CONFIG.steering.wall;
+    if (worldHeight - actor.y < edge)
+      steerY -= ((edge - (worldHeight - actor.y)) / edge) * GAME_CONFIG.steering.wall;
+
+    for (const other of actors) {
+      if (other === actor || other.kind === "mom") continue;
+      const ox = actor.x - other.x;
+      const oy = actor.y - other.y;
+      const separation = Math.hypot(ox, oy);
+      if (separation > 0 && separation < GAME_CONFIG.steering.separationRange) {
+        const weight =
+          (1 - separation / GAME_CONFIG.steering.separationRange) * GAME_CONFIG.steering.separation;
+        steerX += (ox / separation) * weight;
+        steerY += (oy / separation) * weight;
+      }
+    }
+    actor.wander += (Math.random() - 0.5) * GAME_CONFIG.steering.wanderJitter * dt;
+    steerX += Math.cos(actor.wander) * GAME_CONFIG.steering.wander;
+    steerY += Math.sin(actor.wander) * GAME_CONFIG.steering.wander;
+    const magnitude = Math.hypot(steerX, steerY) || 1;
+    moveActor(actor, steerX / magnitude, steerY / magnitude, actor.speed * dt);
+  }
+
+  function updateItems(dt: number, mom: Actor) {
+    for (const item of items.slice()) {
+      if (item.kind === "ball") {
+        const dx = mom.x - item.x;
+        const dy = mom.y - item.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        const step = Math.min(distance, GAME_CONFIG.items.ballSpeed * dt);
+        item.x += (dx / distance) * step;
+        item.y += (dy / distance) * step;
+        if (distance < mom.radius + GAME_CONFIG.items.ballRadius) {
+          stunnedUntil = gameSeconds + GAME_CONFIG.npcs.brother.stunDuration;
+          setRage(rageValue + GAME_CONFIG.npcs.brother.hitRage);
+          removeItem(item);
+          continue;
+        }
+      }
+      item.element.style.transform = `translate3d(${item.x * worldScale}px, ${item.y * worldScale}px, 0) translate(-50%, -50%)`;
+      item.element.style.setProperty(
+        "--item-size",
+        `${GAME_CONFIG.items.radius * 2 * worldScale}px`,
+      );
+      if (
+        item.kind === "money" &&
+        Math.hypot(item.x - mom.x, item.y - mom.y) < mom.radius + GAME_CONFIG.items.radius
+      ) {
+        setRage(rageValue - GAME_CONFIG.npcs.dad.moneyRage);
+        removeItem(item);
+      }
+    }
+  }
+
+  function update(dt: number) {
+    const mom = getMainActor();
+    if (!mom) return;
+    gameSeconds += dt;
+    setRage(rageValue + GAME_CONFIG.player.ragePerSecond * dt);
+
+    const transformed = gameSeconds < transformedUntil;
+    mom.element.classList.toggle("transformed", transformed);
+    mom.element.classList.toggle("stunned", gameSeconds < stunnedUntil);
+    document.body.classList.toggle("is-transformed", transformed);
+    const momImage = mom.element.querySelector("img.actor-face") as HTMLImageElement | null;
+    if (momImage)
+      momImage.src = transformed ? CHARACTER_ASSETS.mom.transformed : CHARACTER_ASSETS.mom.normal;
+
+    for (const actor of actors) {
+      if (actor.kind === "mom") continue;
+      const image = actor.element.querySelector("img.actor-face") as HTMLImageElement | null;
+      if (image)
+        image.src = transformed ? getActorImage(actor.kind, true) : getActorImage(actor.kind);
+    }
+
+    if (transformed) {
+      mom.radius = GAME_CONFIG.player.radius * GAME_CONFIG.player.transformRadiusMultiplier;
+      mom.speed = GAME_CONFIG.player.speed * GAME_CONFIG.player.transformSpeedMultiplier;
+    } else {
+      mom.radius = GAME_CONFIG.player.radius;
+      const multiplier =
+        rageValue > GAME_CONFIG.player.rageHighThreshold
+          ? GAME_CONFIG.player.rageHighSpeedMultiplier
+          : rageValue > GAME_CONFIG.player.rageLowThreshold
+            ? GAME_CONFIG.player.rageLowSpeedMultiplier
+            : 1;
+      mom.speed = GAME_CONFIG.player.speed * multiplier;
+    }
+
+    if (forcedToMoney && moneyItem) {
+      const dx = moneyItem.x - mom.x;
+      const dy = moneyItem.y - mom.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance > 1)
+        moveActor(mom, dx / distance, dy / distance, Math.min(distance, mom.speed * dt));
+    } else if (gameSeconds >= stunnedUntil && joystickPosition.active) {
+      const length = Math.hypot(joystickPosition.x, joystickPosition.y);
+      if (length > 0)
+        moveActor(mom, joystickPosition.x / length, joystickPosition.y / length, mom.speed * dt);
+    }
+
+    for (const actor of actors.slice()) {
+      if (actor.kind === "mom") continue;
+      actor.cooldown = Math.max(0, actor.cooldown - dt);
+      if (actor.kind === "clone" && gameSeconds >= actor.expiresAt) {
+        removeActor(actor);
+        continue;
+      }
+      if (actor.cooldown === 0 && actor.kind !== "clone") {
+        const npcConfig = GAME_CONFIG.npcs[actor.kind];
+        if (distanceSquared(actor, mom) <= npcConfig.triggerRange ** 2) {
+          actor.cooldown = npcConfig.cooldown;
+          if (actor.kind === "dad") spawnMoney();
+          if (actor.kind === "sister") spawnClones(gameSeconds, actor);
+          if (actor.kind === "brother") kickBall(actor, mom);
+        }
+      }
+      steerNpc(actor, mom, dt);
+    }
+
+    updateItems(dt, mom);
+    for (const actor of actors.slice()) {
+      if (actor.kind === "mom") continue;
+      if (distanceSquared(actor, mom) <= (actor.radius + mom.radius) ** 2) catchActor(actor);
+    }
+    actors.forEach(syncActor);
+
+    uiTick += dt;
+    if (uiTick >= 0.1) {
+      elapsed.value = Math.floor(gameSeconds);
+      uiTick = 0;
+    }
+  }
+
+  function frame(timestamp: number) {
+    if (phase.value !== "running") return;
+    if (lastFrame === 0) lastFrame = timestamp;
+    const dt = Math.min((timestamp - lastFrame) / 1000, 0.05);
+    lastFrame = timestamp;
+    const rect = world.value?.getBoundingClientRect();
+    if (rect && rect.width > 0 && rect.height > 0) {
+      worldScale = rect.width / GAME_CONFIG.world.width;
+      worldWidth = rect.width / worldScale;
+      worldHeight = rect.height / worldScale;
+    }
+    update(dt);
+    if (phase.value === "running") rafId = requestAnimationFrame(frame);
+  }
+
+  function beginLoop() {
+    cancelAnimationFrame(rafId);
+    lastFrame = 0;
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function startGame() {
+    if (phase.value === "ready" || phase.value === "won") resetGame(true);
+    else if (phase.value === "paused") phase.value = "running";
+    if (phase.value === "running") beginLoop();
+  }
+
+  function restartGame() {
+    resetGame(true);
+    beginLoop();
+  }
+
+  function togglePause() {
+    if (phase.value === "running") {
+      phase.value = "paused";
+      pauseLabel.value = "继续";
+      cancelAnimationFrame(rafId);
+    } else if (phase.value === "paused") {
+      phase.value = "running";
+      pauseLabel.value = "暂停";
+      beginLoop();
+    }
+  }
+
+  function activateTransform() {
+    if (
+      phase.value !== "running" ||
+      gameSeconds < stunnedUntil ||
+      forcedToMoney ||
+      rageValue < GAME_CONFIG.player.transformCost
+    )
+      return;
+    setRage(rageValue - GAME_CONFIG.player.transformCost);
+    transformedUntil = gameSeconds + GAME_CONFIG.player.transformDuration;
+  }
+
+  function transformPointerUp(event: PointerEvent) {
+    if (event.pointerType === "touch") activateTransform();
+  }
+
+  function handleVisibility() {
+    if (document.hidden && phase.value === "running") togglePause();
+  }
+
+  function handleResize() {
+    const rect = world.value?.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+    worldScale = rect.width / GAME_CONFIG.world.width;
+    worldWidth = rect.width / worldScale;
+    worldHeight = rect.height / worldScale;
+    actors.forEach(syncActor);
+  }
+
+  function pointerDown(event: PointerEvent) {
+    if (phase.value !== "running") return;
+    joystickPointer = event.pointerId;
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    joystickPosition.active = true;
+    updateJoystick(event);
+  }
+
+  function updateJoystick(event: PointerEvent) {
+    if (joystickPointer !== event.pointerId) return;
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const x = event.clientX - (rect.left + rect.width / 2);
+    const y = event.clientY - (rect.top + rect.height / 2);
+    const max = rect.width * 0.36;
+    const length = Math.hypot(x, y);
+    const ratio = length > max ? max / length : 1;
+    joystickPosition.x = (x * ratio) / max;
+    joystickPosition.y = (y * ratio) / max;
+  }
+
+  function pointerUp(event: PointerEvent) {
+    if (joystickPointer !== event.pointerId) return;
+    joystickPointer = null;
+    joystickPosition.active = false;
+    joystickPosition.x = 0;
+    joystickPosition.y = 0;
+  }
+
+  function formatTime(seconds: number) {
+    const minutes = Math.floor(seconds / 60)
+      .toString()
+      .padStart(2, "0");
+    const remainder = (seconds % 60).toString().padStart(2, "0");
+    return `${minutes}:${remainder}`;
+  }
+
+  onMounted(() => {
+    resetGame(false);
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    document.addEventListener("visibilitychange", handleVisibility);
+    if (import.meta.env.PROD && "serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register(`${import.meta.env.BASE_URL}sw.js`)
+        .catch((error: unknown) => {
+          console.error("Service worker registration failed:", error);
+        });
+    }
+  });
+
+  onUnmounted(() => {
+    cancelAnimationFrame(rafId);
+    window.removeEventListener("resize", handleResize);
+    document.removeEventListener("visibilitychange", handleVisibility);
+    clearWorld();
+  });
+
+  return {
+    phase,
+    elapsed,
+    rage,
+    caught,
+    joystickPosition,
+    world,
+    pauseLabel,
+    startGame,
+    restartGame,
+    togglePause,
+    activateTransform,
+    transformPointerUp,
+    pointerDown,
+    updateJoystick,
+    pointerUp,
+    formatTime,
+  };
+}
