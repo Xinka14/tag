@@ -74,12 +74,9 @@ export function useGame() {
     image.src = getActorImage(kind);
     image.alt = kind === "clone" ? "姐姐的分身" : characterNames[realKind];
     image.draggable = false;
-    const name = document.createElement("span");
-    name.className = "actor-name";
-    name.textContent = kind === "clone" ? "分身" : characterNames[realKind];
     const ring = document.createElement("span");
     ring.className = "actor-ring";
-    element.append(image, name, ring);
+    element.append(image, ring);
     return element;
   }
 
@@ -173,26 +170,52 @@ export function useGame() {
     return element;
   }
 
-  function addItem(kind: Item["kind"], x: number, y: number) {
+  function addItem(
+    kind: Item["kind"],
+    x: number,
+    y: number,
+    motion?: Pick<
+      Item,
+      | "targetX"
+      | "targetY"
+      | "flightStartX"
+      | "flightStartY"
+      | "flightElapsed"
+      | "flightDuration"
+      | "landed"
+    >,
+  ) {
     const element = createItemElement(kind);
     world.value?.append(element);
-    const item: Item = { kind, x, y, element, alive: true };
+    const item: Item = { kind, x, y, element, alive: true, ...motion };
     items.push(item);
     return item;
   }
 
   function spawnMoney() {
     const mom = getMainActor();
-    if (!mom || moneyItem) return;
+    const dad = actors.find((actor) => actor.kind === "dad");
+    if (!mom || !dad || moneyItem) return;
     const magnitude = Math.hypot(joystickPosition.x, joystickPosition.y);
-    const dx = magnitude > 0.1 ? joystickPosition.x / magnitude : 0;
-    const dy = magnitude > 0.1 ? joystickPosition.y / magnitude : 0;
+    let dx = magnitude > 0.1 ? joystickPosition.x / magnitude : 0;
+    let dy = magnitude > 0.1 ? joystickPosition.y / magnitude : 0;
+    if (magnitude <= 0.1) {
+      const awayFromDad = Math.hypot(mom.x - dad.x, mom.y - dad.y) || 1;
+      dx = -(mom.x - dad.x) / awayFromDad;
+      dy = -(mom.y - dad.y) / awayFromDad;
+    }
     const distance = GAME_CONFIG.items.moneyThrowDistance;
-    moneyItem = addItem(
-      "money",
-      Math.max(30, Math.min(worldWidth - 30, mom.x - dx * distance)),
-      Math.max(30, Math.min(worldHeight - 30, mom.y - dy * distance)),
-    );
+    const targetX = Math.max(30, Math.min(worldWidth - 30, mom.x - dx * distance));
+    const targetY = Math.max(30, Math.min(worldHeight - 30, mom.y - dy * distance));
+    moneyItem = addItem("money", dad.x, dad.y, {
+      targetX,
+      targetY,
+      flightStartX: dad.x,
+      flightStartY: dad.y,
+      flightElapsed: 0,
+      flightDuration: GAME_CONFIG.items.moneyFlightDuration,
+      landed: false,
+    });
     forcedToMoney = true;
   }
 
@@ -302,6 +325,26 @@ export function useGame() {
 
   function updateItems(dt: number, mom: Actor) {
     for (const item of items.slice()) {
+      if (
+        item.kind === "money" &&
+        item.targetX !== undefined &&
+        item.targetY !== undefined &&
+        item.flightStartX !== undefined &&
+        item.flightStartY !== undefined &&
+        item.flightElapsed !== undefined &&
+        item.flightDuration !== undefined &&
+        !item.landed
+      ) {
+        item.flightElapsed = Math.min(item.flightDuration, item.flightElapsed + dt);
+        const progress = item.flightElapsed / item.flightDuration;
+        item.x = item.flightStartX + (item.targetX - item.flightStartX) * progress;
+        item.y = item.flightStartY + (item.targetY - item.flightStartY) * progress;
+        if (progress >= 1) {
+          item.x = item.targetX;
+          item.y = item.targetY;
+          item.landed = true;
+        }
+      }
       if (item.kind === "ball") {
         const dx = mom.x - item.x;
         const dy = mom.y - item.y;
@@ -316,13 +359,24 @@ export function useGame() {
           continue;
         }
       }
-      item.element.style.transform = `translate3d(${item.x * worldScale}px, ${item.y * worldScale}px, 0) translate(-50%, -50%)`;
+      let arcOffset = 0;
+      if (
+        item.kind === "money" &&
+        item.flightElapsed !== undefined &&
+        item.flightDuration !== undefined &&
+        !item.landed
+      ) {
+        const progress = item.flightElapsed / item.flightDuration;
+        arcOffset = Math.sin(progress * Math.PI) * GAME_CONFIG.items.moneyArcHeight * worldScale;
+      }
+      item.element.style.transform = `translate3d(${item.x * worldScale}px, ${item.y * worldScale}px, 0) translate(-50%, -50%) translateY(${-arcOffset}px)`;
       item.element.style.setProperty(
         "--item-size",
         `${GAME_CONFIG.items.radius * 2 * worldScale}px`,
       );
       if (
         item.kind === "money" &&
+        item.landed &&
         Math.hypot(item.x - mom.x, item.y - mom.y) < mom.radius + GAME_CONFIG.items.radius
       ) {
         setRage(rageValue - GAME_CONFIG.npcs.dad.moneyRage);
@@ -342,8 +396,13 @@ export function useGame() {
     mom.element.classList.toggle("stunned", gameSeconds < stunnedUntil);
     document.body.classList.toggle("is-transformed", transformed);
     const momImage = mom.element.querySelector("img.actor-face") as HTMLImageElement | null;
-    if (momImage)
-      momImage.src = transformed ? CHARACTER_ASSETS.mom.transformed : CHARACTER_ASSETS.mom.normal;
+    if (momImage) {
+      momImage.src = forcedToMoney
+        ? CHARACTER_ASSETS.mom.happy
+        : transformed
+          ? CHARACTER_ASSETS.mom.transformed
+          : CHARACTER_ASSETS.mom.normal;
+    }
 
     for (const actor of actors) {
       if (actor.kind === "mom") continue;
@@ -371,7 +430,12 @@ export function useGame() {
       const dy = moneyItem.y - mom.y;
       const distance = Math.hypot(dx, dy);
       if (distance > 1)
-        moveActor(mom, dx / distance, dy / distance, Math.min(distance, mom.speed * dt));
+        moveActor(
+          mom,
+          dx / distance,
+          dy / distance,
+          Math.min(distance, mom.speed * GAME_CONFIG.items.forcedMoneySpeedMultiplier * dt),
+        );
     } else if (gameSeconds >= stunnedUntil && joystickPosition.active) {
       const length = Math.hypot(joystickPosition.x, joystickPosition.y);
       if (length > 0)

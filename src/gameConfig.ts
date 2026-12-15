@@ -63,6 +63,9 @@ export const GAME_CONFIG = {
   items: {
     radius: 15,
     moneyThrowDistance: 135,
+    moneyFlightDuration: 0.55,
+    moneyArcHeight: 70,
+    forcedMoneySpeedMultiplier: 0.5,
     ballRadius: 12,
     ballSpeed: 260,
   },

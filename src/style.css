@@ -399,7 +399,7 @@ button {
     height 180ms ease;
 }
 
-.actor::before {
+.actor:not(.mom)::before {
   position: absolute;
   inset: -6px;
   border-radius: 50%;
@@ -410,7 +410,7 @@ button {
 }
 
 .actor.mom::before {
-  background: conic-gradient(from -90deg, #ff8657 var(--rage, 0%), rgba(255, 255, 255, 0.35) 0);
+  display: none;
 }
 
 .actor-face {
@@ -451,35 +451,9 @@ button {
   background: #f5c756;
 }
 
-.actor-name {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 50%;
-  padding: 2px 7px;
-  border: 1px solid rgba(41, 77, 49, 0.08);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.85);
-  box-shadow: 0 2px 6px rgba(35, 75, 43, 0.08);
-  color: #31523a;
-  font-size: 10px;
-  font-weight: 800;
-  white-space: nowrap;
-  transform: translateX(-50%);
-}
-
-.mom .actor-name {
-  background: #fff0e4;
-  color: #b65139;
-}
-
 .actor.clone {
   opacity: 0.88;
   filter: saturate(0.8);
-}
-
-.actor.clone .actor-name {
-  background: #f7e9f9;
-  color: #874c8c;
 }
 
 .actor.transformed {

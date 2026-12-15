@@ -19,6 +19,13 @@ export type Item = {
   kind: "money" | "ball";
   x: number;
   y: number;
+  targetX?: number;
+  targetY?: number;
+  flightStartX?: number;
+  flightStartY?: number;
+  flightElapsed?: number;
+  flightDuration?: number;
+  landed?: boolean;
   element: HTMLDivElement;
   alive: boolean;
 };
