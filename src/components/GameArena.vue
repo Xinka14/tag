@@ -113,13 +113,13 @@ function setWorldRef(element: unknown) {
         <button class="text-button" @click="$emit('restartGame')">重新开始</button>
       </div>
     </div>
-    <div v-if="phase === 'won'" class="overlay">
+    <div v-if="phase === 'finished'" class="overlay">
       <div class="dialog compact-dialog win-dialog">
-        <div class="title-emoji">🏆</div>
-        <div class="dialog-eyebrow">MISSION COMPLETE</div>
-        <h2>全家都被抓到啦！</h2>
+        <div class="title-emoji">📋</div>
+        <div class="dialog-eyebrow">GAME SETTLEMENT</div>
+        <h2>本局结算</h2>
         <p>
-          妈妈今天是追逐冠军<br />用时 <b>{{ formatTime(elapsed) }}</b>
+          时间到！妈妈抓到 <b>{{ caught.length }}</b> 个人
         </p>
         <div class="win-family">👩🏻‍🦰　👨🏻　👧🏻　👦🏻</div>
         <button class="primary-button" @click="$emit('startGame')">

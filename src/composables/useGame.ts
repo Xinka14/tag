@@ -27,6 +27,57 @@ export function useGame() {
   let forcedToMoney = false;
   let moneyItem: Item | null = null;
   let joystickPointer: number | null = null;
+  let backgroundMusic: HTMLAudioElement | null = null;
+  const activeSoundEffects = new Set<HTMLAudioElement>();
+
+  const skillSounds: Partial<Record<CharacterId, string>> = {
+    dad: new URL("../assets/audio/dad-skill.wav", import.meta.url).href,
+    sister: new URL("../assets/audio/sister-skill.wav", import.meta.url).href,
+    brother: new URL("../assets/audio/brother-skill.wav", import.meta.url).href,
+  };
+  const caughtSounds: Partial<Record<CharacterId, string>> = {
+    dad: new URL("../assets/audio/dad-caught.wav", import.meta.url).href,
+    sister: new URL("../assets/audio/sister-caught.wav", import.meta.url).href,
+    brother: new URL("../assets/audio/brother-caught.wav", import.meta.url).href,
+  };
+
+  function playSoundEffect(url: string | undefined) {
+    if (!url) return;
+    const audio = new Audio(url);
+    audio.volume = 0.8;
+    activeSoundEffects.add(audio);
+    audio.addEventListener("ended", () => activeSoundEffects.delete(audio), { once: true });
+    audio.play().catch((error: unknown) => {
+      console.warn("技能或抓捕音效播放失败", error);
+    });
+  }
+
+  function startBackgroundMusic() {
+    if (!backgroundMusic) {
+      backgroundMusic = new Audio(
+        new URL("../assets/audio/background-music.wav", import.meta.url).href,
+      );
+      backgroundMusic.loop = true;
+      backgroundMusic.volume = 0.35;
+    }
+    backgroundMusic.play().catch((error: unknown) => {
+      console.warn("背景音乐播放失败", error);
+    });
+  }
+
+  function stopBackgroundMusic() {
+    if (!backgroundMusic) return;
+    backgroundMusic.pause();
+    backgroundMusic.currentTime = 0;
+  }
+
+  function stopSoundEffects() {
+    for (const audio of activeSoundEffects) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+    activeSoundEffects.clear();
+  }
 
   const characterNames: Record<CharacterId, string> = {
     mom: "妈妈",
@@ -129,7 +180,7 @@ export function useGame() {
   function resetGame(startImmediately: boolean) {
     clearWorld();
     gameSeconds = 0;
-    elapsed.value = 0;
+    elapsed.value = GAME_CONFIG.gameDurationSeconds;
     transformedUntil = 0;
     stunnedUntil = 0;
     forcedToMoney = false;
@@ -283,10 +334,7 @@ export function useGame() {
     if (actor.kind === "mom") return;
     removeActor(actor);
     caught.value = [...caught.value, actor.kind];
-    if (caught.value.length === 3) {
-      phase.value = "won";
-      transformedUntil = 0;
-    }
+    playSoundEffect(caughtSounds[actor.kind]);
   }
 
   function steerNpc(actor: Actor, mom: Actor, dt: number) {
@@ -453,9 +501,18 @@ export function useGame() {
         const npcConfig = GAME_CONFIG.npcs[actor.kind];
         if (distanceSquared(actor, mom) <= npcConfig.triggerRange ** 2) {
           actor.cooldown = npcConfig.cooldown;
-          if (actor.kind === "dad") spawnMoney();
-          if (actor.kind === "sister") spawnClones(gameSeconds, actor);
-          if (actor.kind === "brother") kickBall(actor, mom);
+          if (actor.kind === "dad") {
+            playSoundEffect(skillSounds.dad);
+            spawnMoney();
+          }
+          if (actor.kind === "sister") {
+            playSoundEffect(skillSounds.sister);
+            spawnClones(gameSeconds, actor);
+          }
+          if (actor.kind === "brother") {
+            playSoundEffect(skillSounds.brother);
+            kickBall(actor, mom);
+          }
         }
       }
       steerNpc(actor, mom, dt);
@@ -470,8 +527,17 @@ export function useGame() {
 
     uiTick += dt;
     if (uiTick >= 0.1) {
-      elapsed.value = Math.floor(gameSeconds);
+      elapsed.value = Math.max(0, Math.ceil(GAME_CONFIG.gameDurationSeconds - gameSeconds));
       uiTick = 0;
+    }
+    if (gameSeconds >= GAME_CONFIG.gameDurationSeconds) {
+      gameSeconds = GAME_CONFIG.gameDurationSeconds;
+      elapsed.value = 0;
+      phase.value = "finished";
+      transformedUntil = 0;
+      stopBackgroundMusic();
+      stopSoundEffects();
+      cancelAnimationFrame(rafId);
     }
   }
 
@@ -497,13 +563,17 @@ export function useGame() {
   }
 
   function startGame() {
-    if (phase.value === "ready" || phase.value === "won") resetGame(true);
+    if (phase.value === "ready" || phase.value === "finished") resetGame(true);
     else if (phase.value === "paused") phase.value = "running";
-    if (phase.value === "running") beginLoop();
+    if (phase.value === "running") {
+      startBackgroundMusic();
+      beginLoop();
+    }
   }
 
   function restartGame() {
     resetGame(true);
+    startBackgroundMusic();
     beginLoop();
   }
 
@@ -512,9 +582,12 @@ export function useGame() {
       phase.value = "paused";
       pauseLabel.value = "继续";
       cancelAnimationFrame(rafId);
+      stopBackgroundMusic();
+      stopSoundEffects();
     } else if (phase.value === "paused") {
       phase.value = "running";
       pauseLabel.value = "暂停";
+      startBackgroundMusic();
       beginLoop();
     }
   }
@@ -577,10 +650,11 @@ export function useGame() {
   }
 
   function formatTime(seconds: number) {
-    const minutes = Math.floor(seconds / 60)
+    const safeSeconds = Math.max(0, Math.floor(seconds));
+    const minutes = Math.floor(safeSeconds / 60)
       .toString()
       .padStart(2, "0");
-    const remainder = (seconds % 60).toString().padStart(2, "0");
+    const remainder = (safeSeconds % 60).toString().padStart(2, "0");
     return `${minutes}:${remainder}`;
   }
 
@@ -600,6 +674,8 @@ export function useGame() {
 
   onUnmounted(() => {
     cancelAnimationFrame(rafId);
+    stopBackgroundMusic();
+    stopSoundEffects();
     window.removeEventListener("resize", handleResize);
     document.removeEventListener("visibilitychange", handleVisibility);
     clearWorld();

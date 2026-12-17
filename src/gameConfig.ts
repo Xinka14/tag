@@ -3,6 +3,8 @@ export type CharacterId = "mom" | "dad" | "sister" | "brother";
 // 游戏中的世界尺寸、角色属性和 NPC 技能均集中在此配置。
 // 坐标使用相对比例，运行时再根据世界尺寸换算为实际像素位置。
 export const GAME_CONFIG = {
+  // 固定游戏时长，单位为秒。
+  gameDurationSeconds: 60,
   // 逻辑世界尺寸；实际画面会按比例缩放。
   world: {
     width: 1000,

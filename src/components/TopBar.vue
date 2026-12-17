@@ -29,7 +29,7 @@ const capturedAssets = {
     <div class="timer-card">
       <span class="timer-icon">◷</span>
       <span class="timer">{{ formatTime(elapsed) }}</span>
-      <span class="timer-caption">游戏时间</span>
+      <span class="timer-caption">倒计时</span>
     </div>
     <div class="captured-card">
       <span class="captured-label">抓到他们</span>

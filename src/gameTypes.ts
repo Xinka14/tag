@@ -1,4 +1,4 @@
-export type Phase = "ready" | "running" | "paused" | "won";
+export type Phase = "ready" | "running" | "paused" | "finished";
 export type CharacterId = "mom" | "dad" | "sister" | "brother";
 export type ActorKind = CharacterId | "clone";
 
