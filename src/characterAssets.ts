@@ -1,12 +1,12 @@
-import momNormal from "./assets/mom-normal.svg";
-import momTransformed from "./assets/mom-transformed.svg";
-import momHappy from "./assets/mom-happy.svg";
-import dadNormal from "./assets/dad-normal.svg";
-import dadScared from "./assets/dad-scared.svg";
-import sisterNormal from "./assets/sister-normal.svg";
-import sisterScared from "./assets/sister-scared.svg";
-import brotherNormal from "./assets/brother-normal.svg";
-import brotherScared from "./assets/brother-scared.svg";
+import momNormal from "./assets/mom-normal.jpg";
+import momTransformed from "./assets/mom-transformed.jpg";
+import momHappy from "./assets/mom-happy.jpg";
+import dadNormal from "./assets/dad-normal.png";
+import dadScared from "./assets/dad-scared.png";
+import sisterNormal from "./assets/sister-normal.png";
+import sisterScared from "./assets/sister-scared.png";
+import brotherNormal from "./assets/brother-normal.png";
+import brotherScared from "./assets/brother-scared.png";
 
 export const CHARACTER_ASSETS = {
   mom: { normal: momNormal, transformed: momTransformed, happy: momHappy },

@@ -31,9 +31,9 @@ export function useGame() {
   const activeSoundEffects = new Set<HTMLAudioElement>();
 
   const skillSounds: Partial<Record<CharacterId, string>> = {
-    dad: new URL("../assets/audio/dad-skill.wav", import.meta.url).href,
-    sister: new URL("../assets/audio/sister-skill.wav", import.meta.url).href,
-    brother: new URL("../assets/audio/brother-skill.wav", import.meta.url).href,
+    dad: new URL("../assets/audio/dad-skill.mp3", import.meta.url).href,
+    sister: new URL("../assets/audio/sister-skill.mp3", import.meta.url).href,
+    brother: new URL("../assets/audio/brother-skill.mp3", import.meta.url).href,
   };
   const caughtSounds: Partial<Record<CharacterId, string>> = {
     dad: new URL("../assets/audio/dad-caught.wav", import.meta.url).href,
@@ -54,9 +54,7 @@ export function useGame() {
 
   function startBackgroundMusic() {
     if (!backgroundMusic) {
-      backgroundMusic = new Audio(
-        new URL("../assets/audio/background-music.wav", import.meta.url).href,
-      );
+      backgroundMusic = new Audio(new URL("../assets/audio/bgm.mp3", import.meta.url).href);
       backgroundMusic.loop = true;
       backgroundMusic.volume = 0.35;
     }
