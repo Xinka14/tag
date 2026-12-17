@@ -401,7 +401,11 @@ export function useGame() {
         item.x += (dx / distance) * step;
         item.y += (dy / distance) * step;
         if (distance < mom.radius + GAME_CONFIG.items.ballRadius) {
-          stunnedUntil = gameSeconds + GAME_CONFIG.npcs.brother.stunDuration;
+          const stunDuration =
+            gameSeconds < transformedUntil
+              ? GAME_CONFIG.npcs.brother.transformStunDuration
+              : GAME_CONFIG.npcs.brother.stunDuration;
+          stunnedUntil = gameSeconds + stunDuration;
           setRage(rageValue + GAME_CONFIG.npcs.brother.hitRage);
           removeItem(item);
           continue;

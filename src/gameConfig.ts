@@ -58,6 +58,7 @@ export const GAME_CONFIG = {
       cooldown: 8,
       triggerRange: 175,
       stunDuration: 3,
+      transformStunDuration: 1,
       hitRage: 15,
     },
   },
