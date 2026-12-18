@@ -32,25 +32,19 @@ function setWorldRef(element: unknown) {
   <section class="arena" aria-label="游戏地图">
     <div class="field">
       <div class="field-inner">
-        <span class="corner corner-tl"></span><span class="corner corner-tr"></span>
-        <span class="corner corner-bl"></span><span class="corner corner-br"></span>
         <span class="field-center"></span>
-        <span class="field-label field-label-one">HOME COURT</span>
-        <span class="field-label field-label-two">CATCH ME IF YOU CAN</span>
         <div :ref="setWorldRef" class="world"></div>
       </div>
     </div>
-    <div class="field-tip"><span class="tip-dot"></span>抓住全家，妈妈最强！</div>
 
     <div class="rage-card">
-      <span class="rage-face">😤</span>
+      <span class="rage-flame">🔥</span>
       <div class="rage-copy">
         <div class="rage-heading">
-          <b>妈妈的怒气</b><span>{{ rage }}<small> / 100</small></span>
+          <span>{{ rage }}<small> / 100</small></span>
         </div>
         <div class="rage-track"><i :style="{ width: rage + '%' }"></i></div>
       </div>
-      <span class="rage-flame">🔥</span>
     </div>
 
     <div
@@ -84,29 +78,24 @@ function setWorldRef(element: unknown) {
       @click="$emit('activateTransform')"
       aria-label="使用变身技能"
     >
-      <span class="transform-aura"></span><span class="transform-icon">⚡</span>
-      <span class="transform-label">暴走变身</span>
+      <span class="transform-label">暴走</span>
       <span class="transform-state">{{ rage >= 100 ? "点击释放" : "怒气未满" }}</span>
     </button>
 
     <div v-if="phase === 'ready'" class="overlay">
       <div class="dialog start-dialog">
-        <div class="dialog-eyebrow"><span>✦</span> FAMILY TAG <span>✦</span></div>
         <div class="title-emoji">👩🏻‍🦰</div>
-        <h1>今天谁也别想跑！</h1>
-        <p>用摇杆追上爸爸、姐姐和弟弟<br />抓到全家，就是妈妈的胜利！</p>
-        <div class="dialog-chips"><span>👨🏻 爸爸</span><span>👧🏻 姐姐</span><span>👦🏻 弟弟</span></div>
+        <div>1 vs 3</div>
+        <div class="dialog-chips"><span>👨🏻</span><span>👧🏻</span><span>👦🏻</span></div>
         <button class="primary-button" @click="$emit('startGame')">
           <span>开始抓人</span><b>→</b>
         </button>
-        <span class="dialog-foot">移动端推荐横屏游玩</span>
       </div>
     </div>
     <div v-if="phase === 'paused'" class="overlay">
       <div class="dialog compact-dialog">
         <div class="title-emoji">⏸️</div>
         <h2>休息一下</h2>
-        <p>全家都在等你继续追哦</p>
         <button class="primary-button" @click="$emit('togglePause')">
           <span>继续游戏</span><b>→</b>
         </button>
@@ -116,10 +105,9 @@ function setWorldRef(element: unknown) {
     <div v-if="phase === 'finished'" class="overlay">
       <div class="dialog compact-dialog win-dialog">
         <div class="title-emoji">📋</div>
-        <div class="dialog-eyebrow">GAME SETTLEMENT</div>
         <h2>本局结算</h2>
         <p>
-          时间到！妈妈抓到 <b>{{ caught.length }}</b> 个人
+          时间到！抓到 <b>{{ caught.length }}</b> 个人
         </p>
         <div class="win-family">👩🏻‍🦰　👨🏻　👧🏻　👦🏻</div>
         <button class="primary-button" @click="$emit('startGame')">

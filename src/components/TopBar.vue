@@ -23,8 +23,7 @@ const capturedAssets = {
 <template>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark">TAG!</span>
-      <span class="brand-copy">追 追 追 <small>家庭追逐战</small></span>
+      <span class="brand-mark">来抓我呀</span>
     </div>
     <div class="timer-card">
       <span class="timer-icon">◷</span>
@@ -32,7 +31,6 @@ const capturedAssets = {
       <span class="timer-caption">倒计时</span>
     </div>
     <div class="captured-card">
-      <span class="captured-label">抓到他们</span>
       <span
         v-for="person in capturedCharacters"
         :key="person"

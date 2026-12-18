@@ -34,8 +34,5 @@ const game = useGame();
       @update-joystick="game.updateJoystick"
       @pointer-up="game.pointerUp"
     />
-    <footer class="bottom-hint">
-      <span>✦</span> 小提示：怒气越高，妈妈跑得越快 <span>✦</span>
-    </footer>
   </main>
 </template>

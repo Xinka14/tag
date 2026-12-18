@@ -81,7 +81,7 @@ button {
 
 .brand-mark {
   display: grid;
-  width: 42px;
+  width: 80px;
   height: 42px;
   place-items: center;
   border: 2px solid #183728;
@@ -251,11 +251,6 @@ button {
   border: 2px solid rgba(77, 126, 74, 0.44);
   border-radius: 23px;
   background-color: #d7edc4;
-  background-image:
-    radial-gradient(ellipse at 20% 30%, rgba(255, 255, 255, 0.2), transparent 40%),
-    linear-gradient(rgba(99, 147, 85, 0.12) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(99, 147, 85, 0.12) 1px, transparent 1px),
-    radial-gradient(#a6ca8e 0.8px, transparent 0.8px);
   background-size:
     auto,
     52px 52px,
@@ -997,7 +992,7 @@ button {
   }
 
   .brand-mark {
-    width: 34px;
+    width: 60px;
     height: 34px;
     border-radius: 11px 11px 11px 4px;
     font-size: 11px;
