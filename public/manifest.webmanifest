@@ -1,8 +1,7 @@
 {
   "id": "/",
-  "name": "追追追 — 家庭追逐战",
-  "short_name": "追追追",
-  "description": "今天谁也别想跑！快来和妈妈一起玩家庭追逐战。",
+  "name": "来抓我呀",
+  "short_name": "来抓我呀",
   "lang": "zh-CN",
   "start_url": "/tag/index.html",
   "scope": "/tag/",
