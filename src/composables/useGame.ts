@@ -10,6 +10,9 @@ export function useGame() {
   const caught = ref<CharacterId[]>([]);
   const joystickPosition = reactive({ x: 0, y: 0, active: false });
   const world = ref<HTMLDivElement | null>(null);
+  const joystickElement = ref<HTMLDivElement | null>(null);
+  const transformElement = ref<HTMLButtonElement | null>(null);
+  const controlsObscured = reactive({ joystick: false, transform: false });
   const pauseLabel = ref("暂停");
 
   let actors: Actor[] = [];
@@ -173,6 +176,8 @@ export function useGame() {
     actors = [];
     items = [];
     moneyItem = null;
+    controlsObscured.joystick = false;
+    controlsObscured.transform = false;
   }
 
   function resetGame(startImmediately: boolean) {
@@ -566,12 +571,37 @@ export function useGame() {
     const dt = Math.min((timestamp - lastFrame) / 1000, 0.05);
     lastFrame = timestamp;
     const rect = world.value?.getBoundingClientRect();
+    const joystickRect = joystickElement.value?.getBoundingClientRect();
+    const transformRect = transformElement.value?.getBoundingClientRect();
     if (rect && rect.width > 0 && rect.height > 0) {
       worldScale = rect.width / GAME_CONFIG.world.width;
       worldWidth = rect.width / worldScale;
       worldHeight = rect.height / worldScale;
     }
     update(dt);
+    if (rect && rect.width > 0 && rect.height > 0) {
+      const { left, top } = rect;
+      function npcNearControl(control: DOMRect | undefined) {
+        if (!control) return false;
+        return actors.some((actor) => {
+          if (!actor.alive || actor.kind === "mom") return false;
+          const x = left + actor.x * worldScale;
+          const y = top + actor.y * worldScale;
+          const margin = actor.radius * worldScale + 12;
+          return (
+            x >= control.left - margin &&
+            x <= control.right + margin &&
+            y >= control.top - margin &&
+            y <= control.bottom + margin
+          );
+        });
+      }
+      controlsObscured.joystick = npcNearControl(joystickRect);
+      controlsObscured.transform = npcNearControl(transformRect);
+    } else {
+      controlsObscured.joystick = false;
+      controlsObscured.transform = false;
+    }
     if (phase.value === "running") rafId = requestAnimationFrame(frame);
   }
 
@@ -707,6 +737,9 @@ export function useGame() {
     caught,
     joystickPosition,
     world,
+    joystickElement,
+    transformElement,
+    controlsObscured,
     pauseLabel,
     startGame,
     restartGame,

@@ -63,12 +63,12 @@ button {
 .topbar {
   position: absolute;
   z-index: 4;
-  top: max(18px, env(safe-area-inset-top));
+  top: max(6px, env(safe-area-inset-top));
   left: max(24px, env(safe-area-inset-left));
   right: max(24px, env(safe-area-inset-right));
   display: flex;
   align-items: center;
-  min-height: 56px;
+  min-height: 44px;
   gap: clamp(12px, 2.2vw, 32px);
 }
 
@@ -82,7 +82,7 @@ button {
 .brand-mark {
   display: grid;
   width: 80px;
-  height: 42px;
+  height: 34px;
   place-items: center;
   border: 2px solid #183728;
   border-radius: 14px 14px 14px 5px;
@@ -116,8 +116,8 @@ button {
 .captured-card {
   display: flex;
   align-items: center;
-  min-height: 46px;
-  padding: 6px 13px;
+  min-height: 38px;
+  padding: 3px 13px;
   border: 1px solid rgba(36, 92, 62, 0.12);
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.82);
@@ -207,8 +207,9 @@ button {
 .pause-button {
   display: flex;
   align-items: center;
+  min-height: 44px;
   gap: 7px;
-  padding: 10px 13px;
+  padding: 5px 13px;
   border: 1px solid rgba(36, 92, 62, 0.13);
   border-radius: 13px;
   background: rgba(255, 255, 255, 0.83);
@@ -233,8 +234,8 @@ button {
 
 .field {
   position: absolute;
-  inset: clamp(78px, 14vh, 118px) clamp(22px, 4.5vw, 74px)
-    calc(max(26px, env(safe-area-inset-bottom)) + clamp(94px, 17vh, 142px) + 30px);
+  inset: max(50px, calc(env(safe-area-inset-top) + 44px)) clamp(22px, 4.5vw, 74px)
+    clamp(55px, 9vh, 82px);
   border: 1px solid rgba(36, 92, 62, 0.08);
   border-radius: 32px;
   background: rgba(255, 255, 255, 0.18);
@@ -600,13 +601,15 @@ button {
   height: clamp(94px, 17vh, 142px);
   place-items: center;
   touch-action: none;
+  opacity: 0.7;
+  transition: opacity 150ms ease;
 }
 
 .joystick-ring {
   position: relative;
   display: grid;
-  width: 100%;
-  height: 100%;
+  width: 76%;
+  height: 76%;
   place-items: center;
   border: 1px solid rgba(52, 94, 54, 0.2);
   border-radius: 50%;
@@ -677,8 +680,8 @@ button {
   right: max(28px, env(safe-area-inset-right));
   bottom: max(34px, env(safe-area-inset-bottom));
   display: flex;
-  width: clamp(80px, 14vh, 108px);
-  height: clamp(80px, 14vh, 108px);
+  width: clamp(64px, 11vh, 82px);
+  height: clamp(64px, 11vh, 82px);
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -691,6 +694,19 @@ button {
   color: #737d6d;
   cursor: pointer;
   touch-action: none;
+  opacity: 0.7;
+  transition: opacity 150ms ease;
+}
+
+.transform-button::after {
+  position: absolute;
+  inset: -12px;
+  content: "";
+}
+
+.joystick.obscured,
+.transform-button.obscured {
+  opacity: 0.18;
 }
 
 .transform-button.ready {
@@ -1006,7 +1022,7 @@ button {
 
 @media (max-width: 700px) {
   .topbar {
-    top: max(11px, env(safe-area-inset-top));
+    top: max(6px, env(safe-area-inset-top));
     left: max(13px, env(safe-area-inset-left));
     right: max(13px, env(safe-area-inset-right));
     gap: 8px;
@@ -1019,7 +1035,7 @@ button {
 
   .brand-mark {
     width: 60px;
-    height: 34px;
+    height: 30px;
     border-radius: 11px 11px 11px 4px;
     font-size: 11px;
   }
@@ -1035,8 +1051,8 @@ button {
 
   .timer-card,
   .captured-card {
-    min-height: 37px;
-    padding: 4px 7px;
+    min-height: 34px;
+    padding: 3px 7px;
     border-radius: 12px;
   }
 
@@ -1072,12 +1088,12 @@ button {
 
   .pause-button {
     gap: 4px;
-    padding: 8px 9px;
+    padding: 5px 9px;
     font-size: 10px;
   }
 
   .field {
-    inset: 67px 10px calc(max(19px, env(safe-area-inset-bottom)) + clamp(76px, 17vh, 106px) + 30px);
+    inset: max(44px, calc(env(safe-area-inset-top) + 40px)) 10px 42px;
     border-radius: 24px;
   }
 
@@ -1151,8 +1167,8 @@ button {
   .transform-button {
     right: max(18px, env(safe-area-inset-right));
     bottom: max(23px, env(safe-area-inset-bottom));
-    width: clamp(67px, 14vh, 87px);
-    height: clamp(67px, 14vh, 87px);
+    width: clamp(54px, 11vh, 68px);
+    height: clamp(54px, 11vh, 68px);
   }
 
   .transform-label {

@@ -174,4 +174,33 @@ describe("game end conditions", () => {
     expect(game.phase.value).toBe("finished");
     expect(frames.size).toBe(0);
   });
+
+  it("fades controls near NPCs and restores them when NPCs move away", () => {
+    const game = useGame();
+    const worldRect = { left: 100, top: 50, width: 1000, height: 560 };
+    let joystickRect = { left: 170, right: 230, top: 75, bottom: 135 };
+    let transformRect = { left: 570, right: 630, top: 300, bottom: 360 };
+    game.world.value = Object.assign(document.createElement("div"), {
+      getBoundingClientRect: () => worldRect,
+      append: vi.fn(),
+    });
+    game.joystickElement.value = Object.assign(document.createElement("div"), {
+      getBoundingClientRect: () => joystickRect,
+    });
+    game.transformElement.value = Object.assign(document.createElement("button"), {
+      getBoundingClientRect: () => transformRect,
+    });
+
+    game.startGame();
+    runFrame();
+    expect(game.controlsObscured).toEqual({ joystick: true, transform: false });
+
+    joystickRect = { left: 570, right: 630, top: 300, bottom: 360 };
+    transformRect = { left: 970, right: 1030, top: 490, bottom: 550 };
+    runFrame();
+    expect(game.controlsObscured).toEqual({ joystick: false, transform: true });
+
+    game.restartGame();
+    expect(game.controlsObscured).toEqual({ joystick: false, transform: false });
+  });
 });

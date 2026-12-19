@@ -6,6 +6,9 @@ import type { CharacterId, Phase } from "../gameTypes";
 
 const props = defineProps<{
   worldRef: Ref<HTMLDivElement | null>;
+  joystickRef: Ref<HTMLDivElement | null>;
+  transformRef: Ref<HTMLButtonElement | null>;
+  controlsObscured: { joystick: boolean; transform: boolean };
   phase: Phase;
   elapsed: number;
   rage: number;
@@ -31,6 +34,14 @@ defineEmits<{
 function setWorldRef(element: unknown) {
   props.worldRef.value = element instanceof HTMLDivElement ? element : null;
 }
+
+function setJoystickRef(element: unknown) {
+  props.joystickRef.value = element instanceof HTMLDivElement ? element : null;
+}
+
+function setTransformRef(element: unknown) {
+  props.transformRef.value = element instanceof HTMLButtonElement ? element : null;
+}
 </script>
 
 <template>
@@ -53,8 +64,9 @@ function setWorldRef(element: unknown) {
     </div>
 
     <div
+      :ref="setJoystickRef"
       class="joystick"
-      :class="{ active: joystickPosition.active }"
+      :class="{ active: joystickPosition.active, obscured: controlsObscured.joystick }"
       @pointerdown.prevent="$emit('pointerDown', $event)"
       @pointermove.prevent="$emit('updateJoystick', $event)"
       @pointerup.prevent="$emit('pointerUp', $event)"
@@ -75,8 +87,13 @@ function setWorldRef(element: unknown) {
     </div>
 
     <button
+      :ref="setTransformRef"
       class="transform-button"
-      :class="{ ready: rage >= 100, charging: rage > 0 && rage < 100 }"
+      :class="{
+        ready: rage >= 100,
+        charging: rage > 0 && rage < 100,
+        obscured: controlsObscured.transform,
+      }"
       :style="{ '--rage': rage + '%' }"
       type="button"
       @pointerup="$emit('transformPointerUp', $event)"

@@ -19,6 +19,9 @@ const game = useGame();
     />
     <GameArena
       :world-ref="game.world"
+      :joystick-ref="game.joystickElement"
+      :transform-ref="game.transformElement"
+      :controls-obscured="game.controlsObscured"
       :phase="game.phase.value"
       :elapsed="game.elapsed.value"
       :rage="game.rage.value"
