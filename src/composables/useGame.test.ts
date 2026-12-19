@@ -1,0 +1,134 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { GAME_CONFIG } from "../gameConfig";
+import { useGame } from "./useGame";
+
+vi.mock("vue", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("vue")>()),
+  onMounted: () => {},
+  onUnmounted: () => {},
+}));
+
+describe("game end conditions", () => {
+  const originalDuration = GAME_CONFIG.gameDurationSeconds;
+  const originalSpawns = structuredClone(GAME_CONFIG.spawns);
+  const originalPlayer = { ...GAME_CONFIG.player };
+  const originalNpcs = structuredClone(GAME_CONFIG.npcs);
+  let frames: Map<number, FrameRequestCallback>;
+  let nextFrame: number;
+  let timestamp: number;
+
+  function runFrame() {
+    const frame = frames.entries().next().value;
+    if (!frame) throw new Error("No animation frame scheduled");
+    frames.delete(frame[0]);
+    timestamp += 50;
+    frame[1](timestamp);
+  }
+
+  beforeEach(() => {
+    frames = new Map();
+    nextFrame = 0;
+    timestamp = 1000;
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      const id = ++nextFrame;
+      frames.set(id, callback);
+      return id;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => frames.delete(id));
+    vi.stubGlobal("document", {
+      body: { classList: { toggle: vi.fn() } },
+      createElement: () => ({
+        style: { setProperty: vi.fn() },
+        classList: { toggle: vi.fn() },
+        setAttribute: vi.fn(),
+        append: vi.fn(),
+        remove: vi.fn(),
+        querySelector: () => ({}),
+      }),
+    });
+    vi.stubGlobal(
+      "Audio",
+      class {
+        volume = 0;
+        loop = false;
+        currentTime = 0;
+        addEventListener() {}
+        play() {
+          return Promise.resolve();
+        }
+        pause() {}
+      },
+    );
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    Object.assign(GAME_CONFIG.player, { speed: 0 });
+    for (const npc of Object.values(GAME_CONFIG.npcs)) {
+      Object.assign(npc, { speed: 0, triggerRange: 0 });
+    }
+    Object.assign(GAME_CONFIG.spawns.mom, { x: 0.5, y: 0.5 });
+    Object.assign(GAME_CONFIG.spawns.dad, { x: 0.1, y: 0.1 });
+    Object.assign(GAME_CONFIG.spawns.sister, { x: 0.9, y: 0.1 });
+    Object.assign(GAME_CONFIG.spawns.brother, { x: 0.9, y: 0.9 });
+  });
+
+  afterEach(() => {
+    Object.assign(GAME_CONFIG, { gameDurationSeconds: originalDuration });
+    Object.assign(GAME_CONFIG.player, originalPlayer);
+    for (const kind of ["mom", "dad", "sister", "brother"] as const) {
+      Object.assign(GAME_CONFIG.spawns[kind], originalSpawns[kind]);
+    }
+    for (const kind of ["dad", "sister", "brother"] as const) {
+      Object.assign(GAME_CONFIG.npcs[kind], originalNpcs[kind]);
+    }
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("finishes immediately when all real NPCs are caught and can start a new game", () => {
+    Object.assign(GAME_CONFIG.player, { speed: originalPlayer.speed });
+    for (const kind of ["dad", "sister", "brother"] as const) {
+      Object.assign(GAME_CONFIG.spawns[kind], { x: 0.75, y: 0.5 });
+    }
+    const game = useGame();
+    game.startGame();
+    Object.assign(game.joystickPosition, { active: true, x: 1, y: 0 });
+    for (let frame = 0; frame < 50 && game.phase.value === "running"; frame++) runFrame();
+
+    expect(game.caught.value).toEqual(["dad", "sister", "brother"]);
+    expect(game.phase.value).toBe("finished");
+    expect(game.elapsed.value).toBe(GAME_CONFIG.gameDurationSeconds - 1);
+    expect(frames.size).toBe(0);
+
+    game.startGame();
+    expect(game.phase.value).toBe("running");
+    expect(game.caught.value).toEqual([]);
+    expect(frames.size).toBe(1);
+  });
+
+  it("does not finish when only a clone or some real NPCs are caught", () => {
+    Object.assign(GAME_CONFIG.spawns.dad, GAME_CONFIG.spawns.mom);
+    Object.assign(GAME_CONFIG.spawns.sister, { x: 0.5672, y: 0.5 });
+    Object.assign(GAME_CONFIG.npcs.sister, { triggerRange: 175 });
+    const game = useGame();
+    game.startGame();
+    runFrame();
+
+    expect(game.caught.value).toEqual(["dad"]);
+    expect(game.rage.value).toBe(GAME_CONFIG.npcs.sister.cloneRage * 2);
+    expect(game.phase.value).toBe("running");
+    expect(frames.size).toBe(1);
+  });
+
+  it("still finishes when the countdown expires", () => {
+    Object.assign(GAME_CONFIG, { gameDurationSeconds: 0.1 });
+    const game = useGame();
+    game.startGame();
+    runFrame();
+    runFrame();
+    runFrame();
+
+    expect(game.caught.value).toEqual([]);
+    expect(game.elapsed.value).toBe(0);
+    expect(game.phase.value).toBe("finished");
+    expect(frames.size).toBe(0);
+  });
+});

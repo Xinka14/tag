@@ -335,6 +335,15 @@ export function useGame() {
     playSoundEffect(caughtSounds[actor.kind]);
   }
 
+  function finishGame() {
+    elapsed.value = Math.max(0, Math.ceil(GAME_CONFIG.gameDurationSeconds - gameSeconds));
+    phase.value = "finished";
+    transformedUntil = 0;
+    stopBackgroundMusic();
+    stopSoundEffects();
+    cancelAnimationFrame(rafId);
+  }
+
   function steerNpc(actor: Actor, mom: Actor, dt: number) {
     const dx = actor.x - mom.x;
     const dy = actor.y - mom.y;
@@ -523,7 +532,17 @@ export function useGame() {
     updateItems(dt, mom);
     for (const actor of actors.slice()) {
       if (actor.kind === "mom") continue;
-      if (distanceSquared(actor, mom) <= (actor.radius + mom.radius) ** 2) catchActor(actor);
+      if (distanceSquared(actor, mom) <= (actor.radius + mom.radius) ** 2) {
+        catchActor(actor);
+        if (
+          actor.kind !== "clone" &&
+          actors.every((other) => other.kind === "mom" || other.kind === "clone")
+        ) {
+          actors.forEach(syncActor);
+          finishGame();
+          return;
+        }
+      }
     }
     actors.forEach(syncActor);
 
@@ -534,12 +553,7 @@ export function useGame() {
     }
     if (gameSeconds >= GAME_CONFIG.gameDurationSeconds) {
       gameSeconds = GAME_CONFIG.gameDurationSeconds;
-      elapsed.value = 0;
-      phase.value = "finished";
-      transformedUntil = 0;
-      stopBackgroundMusic();
-      stopSoundEffects();
-      cancelAnimationFrame(rafId);
+      finishGame();
     }
   }
 

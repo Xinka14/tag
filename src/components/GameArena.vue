@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Ref } from "vue";
+import { GAME_CONFIG } from "../gameConfig";
 import type { CharacterId, Phase } from "../gameTypes";
 
 const props = defineProps<{
@@ -107,7 +108,9 @@ function setWorldRef(element: unknown) {
         <div class="title-emoji">📋</div>
         <h2>本局结算</h2>
         <p>
-          时间到！抓到 <b>{{ caught.length }}</b> 个人
+          {{
+            caught.length === Object.keys(GAME_CONFIG.npcs).length ? "全部抓到！" : "时间到！"
+          }}抓到 <b>{{ caught.length }}</b> 个人
         </p>
         <div class="win-family">👩🏻‍🦰　👨🏻　👧🏻　👦🏻</div>
         <button class="primary-button" @click="$emit('startGame')">
