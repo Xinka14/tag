@@ -16,6 +16,7 @@ describe("game end conditions", () => {
   let frames: Map<number, FrameRequestCallback>;
   let nextFrame: number;
   let timestamp: number;
+  let elements: { className: string; remove: ReturnType<typeof vi.fn> }[];
 
   function runFrame() {
     const frame = frames.entries().next().value;
@@ -29,6 +30,7 @@ describe("game end conditions", () => {
     frames = new Map();
     nextFrame = 0;
     timestamp = 1000;
+    elements = [];
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
       const id = ++nextFrame;
       frames.set(id, callback);
@@ -37,14 +39,19 @@ describe("game end conditions", () => {
     vi.stubGlobal("cancelAnimationFrame", (id: number) => frames.delete(id));
     vi.stubGlobal("document", {
       body: { classList: { toggle: vi.fn() } },
-      createElement: () => ({
-        style: { setProperty: vi.fn() },
-        classList: { toggle: vi.fn() },
-        setAttribute: vi.fn(),
-        append: vi.fn(),
-        remove: vi.fn(),
-        querySelector: () => ({}),
-      }),
+      createElement: () => {
+        const element = {
+          className: "",
+          style: { setProperty: vi.fn() },
+          classList: { toggle: vi.fn() },
+          setAttribute: vi.fn(),
+          append: vi.fn(),
+          remove: vi.fn(),
+          querySelector: () => ({}),
+        };
+        elements.push(element);
+        return element;
+      },
     });
     vi.stubGlobal(
       "Audio",
@@ -116,6 +123,42 @@ describe("game end conditions", () => {
     expect(game.rage.value).toBe(GAME_CONFIG.npcs.sister.cloneRage * 2);
     expect(game.phase.value).toBe("running");
     expect(frames.size).toBe(1);
+  });
+
+  it("removes existing clones when the real sister is caught", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.75);
+    Object.assign(GAME_CONFIG.spawns.sister, { x: 0.56, y: 0.5 });
+    Object.assign(GAME_CONFIG.npcs.sister, { triggerRange: 175 });
+    const game = useGame();
+    game.startGame();
+    runFrame();
+
+    const clones = elements.filter((element) => element.className === "actor sister clone");
+    expect(clones).toHaveLength(2);
+    expect(clones.every((clone) => clone.remove.mock.calls.length === 0)).toBe(true);
+
+    Object.assign(GAME_CONFIG.player, { speed: 400 });
+    Object.assign(game.joystickPosition, { active: true, x: 1, y: 0 });
+    runFrame();
+
+    expect(game.caught.value).toEqual(["sister"]);
+    expect(game.phase.value).toBe("running");
+    expect(game.rage.value).toBe(0);
+    for (const clone of clones) expect(clone.remove).toHaveBeenCalledOnce();
+  });
+
+  it("does not catch clones removed alongside the sister in the same frame", () => {
+    Object.assign(GAME_CONFIG.player, { radius: 50 });
+    Object.assign(GAME_CONFIG.spawns.sister, GAME_CONFIG.spawns.mom);
+    const game = useGame();
+    game.startGame();
+    runFrame();
+
+    const clones = elements.filter((element) => element.className === "actor sister clone");
+    expect(clones).toHaveLength(2);
+    expect(game.caught.value).toEqual(["sister"]);
+    expect(game.rage.value).toBe(0);
+    for (const clone of clones) expect(clone.remove).toHaveBeenCalledOnce();
   });
 
   it("still finishes when the countdown expires", () => {

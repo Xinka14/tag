@@ -331,6 +331,9 @@ export function useGame() {
     }
     if (actor.kind === "mom") return;
     removeActor(actor);
+    if (actor.kind === "sister") {
+      actors.filter((candidate) => candidate.kind === "clone").forEach(removeActor);
+    }
     caught.value = [...caught.value, actor.kind];
     playSoundEffect(caughtSounds[actor.kind]);
   }
@@ -531,7 +534,7 @@ export function useGame() {
 
     updateItems(dt, mom);
     for (const actor of actors.slice()) {
-      if (actor.kind === "mom") continue;
+      if (!actor.alive || actor.kind === "mom") continue;
       if (distanceSquared(actor, mom) <= (actor.radius + mom.radius) ** 2) {
         catchActor(actor);
         if (
