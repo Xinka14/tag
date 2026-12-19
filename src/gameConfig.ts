@@ -23,7 +23,7 @@ export const GAME_CONFIG = {
     speed: 190,
     radius: 25,
     // 每秒自然增长的怒气值。
-    ragePerSecond: 1,
+    ragePerSecond: 5,
     // 根据怒气进入低怒和高怒状态的阈值。
     rageLowThreshold: 40,
     rageHighThreshold: 80,
@@ -32,7 +32,7 @@ export const GAME_CONFIG = {
     rageHighSpeedMultiplier: 1.2,
     // 使用变身技能消耗的怒气、持续时间和强化倍率。
     transformCost: 100,
-    transformDuration: 10,
+    transformDuration: 15,
     transformSpeedMultiplier: 1.3,
     transformRadiusMultiplier: 2,
   },
@@ -44,20 +44,20 @@ export const GAME_CONFIG = {
     sister: {
       speed: 228,
       radius: 24,
-      cooldown: 12,
+      cooldown: 10,
       triggerRange: 175,
       cloneCount: 2,
       cloneDuration: 3,
       cloneRage: 20,
-      swapChance: 0.3,
+      swapChance: 0.8,
     },
     // 弟弟会踢足球，击中玩家后进入眩晕状态。
     brother: {
       speed: 209,
       radius: 14.4,
-      cooldown: 8,
+      cooldown: 10,
       triggerRange: 175,
-      stunDuration: 3,
+      stunDuration: 2.5,
       transformStunDuration: 1,
       hitRage: 15,
     },
@@ -68,14 +68,14 @@ export const GAME_CONFIG = {
     moneyThrowDistance: 135,
     moneyFlightDuration: 0.55,
     moneyArcHeight: 70,
-    forcedMoneySpeedMultiplier: 0.5,
+    forcedMoneySpeedMultiplier: 0.3,
     ballRadius: 12,
     ballSpeed: 260,
   },
   // NPC 自动移动的复合转向权重；数值越大影响越强。
   steering: {
     player: 1.8,
-    wall: 2.5,
+    wall: 1.5,
     wallRange: 115,
     separation: 1.2,
     separationRange: 88,
