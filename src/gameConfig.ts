@@ -23,7 +23,7 @@ export const GAME_CONFIG = {
     speed: 190,
     radius: 25,
     // 每秒自然增长的怒气值。
-    ragePerSecond: 5,
+    ragePerSecond: 2,
     // 根据怒气进入低怒和高怒状态的阈值。
     rageLowThreshold: 40,
     rageHighThreshold: 80,
@@ -44,7 +44,7 @@ export const GAME_CONFIG = {
     sister: {
       speed: 228,
       radius: 24,
-      cooldown: 10,
+      cooldown: 8,
       triggerRange: 175,
       cloneCount: 2,
       cloneDuration: 3,
@@ -57,7 +57,7 @@ export const GAME_CONFIG = {
       radius: 14.4,
       cooldown: 10,
       triggerRange: 175,
-      stunDuration: 2.5,
+      stunDuration: 3,
       transformStunDuration: 1,
       hitRage: 15,
     },
@@ -75,7 +75,7 @@ export const GAME_CONFIG = {
   // NPC 自动移动的复合转向权重；数值越大影响越强。
   steering: {
     player: 1.8,
-    wall: 1.5,
+    wall: 2.5,
     wallRange: 115,
     separation: 1.2,
     separationRange: 88,
