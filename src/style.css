@@ -932,8 +932,17 @@ button {
 }
 
 .win-family {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
   margin-top: 13px;
-  font-size: 25px;
+}
+
+.win-family img {
+  width: clamp(32px, 10vh, 48px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 @keyframes pulse {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { Ref } from "vue";
+import { computed, type Ref } from "vue";
+import { CHARACTER_ASSETS } from "../characterAssets";
 import { GAME_CONFIG } from "../gameConfig";
 import type { CharacterId, Phase } from "../gameTypes";
 
@@ -12,6 +13,9 @@ const props = defineProps<{
   joystickPosition: { x: number; y: number; active: boolean };
   formatTime: (seconds: number) => string;
 }>();
+
+const caughtNpcs = computed(() => props.caught.filter((person) => person !== "mom"));
+const npcNames = { dad: "爸爸", sister: "姐姐", brother: "弟弟" };
 
 defineEmits<{
   startGame: [];
@@ -112,7 +116,14 @@ function setWorldRef(element: unknown) {
             caught.length === Object.keys(GAME_CONFIG.npcs).length ? "全部抓到！" : "时间到！"
           }}抓到 <b>{{ caught.length }}</b> 个人
         </p>
-        <div class="win-family">👩🏻‍🦰　👨🏻　👧🏻　👦🏻</div>
+        <div v-if="caughtNpcs.length" class="win-family">
+          <img
+            v-for="person in caughtNpcs"
+            :key="person"
+            :src="CHARACTER_ASSETS[person].crying"
+            :alt="npcNames[person]"
+          />
+        </div>
         <button class="primary-button" @click="$emit('startGame')">
           <span>再玩一次</span><b>↻</b>
         </button>
