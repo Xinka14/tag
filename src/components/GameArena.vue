@@ -89,9 +89,13 @@ function setWorldRef(element: unknown) {
 
     <div v-if="phase === 'ready'" class="overlay">
       <div class="dialog start-dialog">
-        <div class="title-emoji">👩🏻‍🦰</div>
+        <img class="start-character" :src="CHARACTER_ASSETS.mom.normal" alt="妈妈" />
         <div>1 vs 3</div>
-        <div class="dialog-chips"><span>👨🏻</span><span>👧🏻</span><span>👦🏻</span></div>
+        <div class="dialog-chips">
+          <span><img :src="CHARACTER_ASSETS.dad.normal" alt="爸爸" /></span>
+          <span><img :src="CHARACTER_ASSETS.sister.normal" alt="姐姐" /></span>
+          <span><img :src="CHARACTER_ASSETS.brother.normal" alt="弟弟" /></span>
+        </div>
         <button class="primary-button" @click="$emit('startGame')">
           <span>开始抓人</span><b>→</b>
         </button>

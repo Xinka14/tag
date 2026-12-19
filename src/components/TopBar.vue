@@ -14,9 +14,9 @@ defineEmits<{ togglePause: [] }>();
 
 const capturedCharacters: CharacterId[] = ["dad", "sister", "brother"];
 const capturedAssets = {
-  dad: CHARACTER_ASSETS.dad.normal,
-  sister: CHARACTER_ASSETS.sister.normal,
-  brother: CHARACTER_ASSETS.brother.normal,
+  dad: CHARACTER_ASSETS.dad,
+  sister: CHARACTER_ASSETS.sister,
+  brother: CHARACTER_ASSETS.brother,
 };
 </script>
 
@@ -37,7 +37,12 @@ const capturedAssets = {
         class="captured-slot"
         :class="{ captured: caught.includes(person) }"
       >
-        <img :src="capturedAssets[person]" :alt="person" />
+        <img
+          :src="
+            caught.includes(person) ? capturedAssets[person].crying : capturedAssets[person].normal
+          "
+          :alt="person"
+        />
         <i v-if="caught.includes(person)">✓</i>
       </span>
     </div>
