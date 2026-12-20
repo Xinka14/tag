@@ -34,17 +34,17 @@ export const GAME_CONFIG = {
     transformCost: 100,
     transformDuration: 10,
     transformSpeedMultiplier: 1.2,
-    transformRadiusMultiplier: 1.5,
+    transformRadiusMultiplier: 2,
   },
   // 三个 NPC 的追逐、技能冷却和触发参数。
   npcs: {
     // 爸爸会丢钱干扰玩家，触发范围单位为像素。
-    dad: { speed: 210, radius: 25, cooldown: 10, triggerRange: 200, moneyRage: 10 },
+    dad: { speed: 210, radius: 25, cooldown: 8, triggerRange: 200, moneyRage: 10 },
     // 姐姐会召唤分身，并有概率和分身交换位置。
     sister: {
       speed: 230,
       radius: 25,
-      cooldown: 8,
+      cooldown: 9,
       triggerRange: 175,
       cloneCount: 2,
       cloneDuration: 3,
@@ -80,7 +80,7 @@ export const GAME_CONFIG = {
     separation: 1.2,
     separationRange: 100,
     // 合力低于此值时静止。
-    deadZone: 0.1,
+    deadZone: 0.15,
     wander: 0.46,
     wanderJitter: 2.2,
     // 妈妈眩晕时，预测 NPC 逃跑路线的时间，单位为秒。
