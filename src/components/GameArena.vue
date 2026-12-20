@@ -18,6 +18,9 @@ const props = defineProps<{
 }>();
 
 const caughtNpcs = computed(() => props.caught.filter((person) => person !== "mom"));
+const allNpcsCaught = computed(
+  () => caughtNpcs.value.length === Object.keys(GAME_CONFIG.npcs).length,
+);
 const npcNames = { dad: "爸爸", sister: "姐姐", brother: "弟弟" };
 
 defineEmits<{
@@ -133,10 +136,9 @@ function setTransformRef(element: unknown) {
         <div class="title-emoji">📋</div>
         <h2>本局结算</h2>
         <p>
-          {{
-            caught.length === Object.keys(GAME_CONFIG.npcs).length ? "全部抓到！" : "时间到！"
-          }}抓到 <b>{{ caught.length }}</b> 个人
+          {{ allNpcsCaught ? "全部抓到！" : "时间到！" }}抓到 <b>{{ caught.length }}</b> 个人
         </p>
+        <p v-if="allNpcsCaught">用时 {{ formatTime(GAME_CONFIG.gameDurationSeconds - elapsed) }}</p>
         <div v-if="caughtNpcs.length" class="win-family">
           <img
             v-for="person in caughtNpcs"

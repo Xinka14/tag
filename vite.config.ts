@@ -8,9 +8,7 @@ export default defineConfig({
   },
   base: "/tag/",
   resolve: {
-    alias: {
-      vue: "vue/dist/vue.esm-bundler.js",
-    },
+    alias: [{ find: /^vue$/, replacement: "vue/dist/vue.esm-bundler.js" }],
   },
   define: {
     __VUE_OPTIONS_API__: true,
