@@ -135,10 +135,12 @@ function setTransformRef(element: unknown) {
       <div class="dialog compact-dialog win-dialog">
         <div class="title-emoji">📋</div>
         <h2>本局结算</h2>
-        <p>
-          {{ allNpcsCaught ? "全部抓到！" : "时间到！" }}抓到 <b>{{ caught.length }}</b> 个人
+        <p v-if="allNpcsCaught">
+          全部抓到！用时 {{ formatTime(GAME_CONFIG.gameDurationSeconds - elapsed) }}
         </p>
-        <p v-if="allNpcsCaught">用时 {{ formatTime(GAME_CONFIG.gameDurationSeconds - elapsed) }}</p>
+        <p v-else>
+          时间到！抓到 <b>{{ caught.length }}</b> 个人
+        </p>
         <div v-if="caughtNpcs.length" class="win-family">
           <img
             v-for="person in caughtNpcs"
