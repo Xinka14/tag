@@ -392,20 +392,6 @@ button {
     height 180ms ease;
 }
 
-.actor:not(.mom)::before {
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  background: conic-gradient(from -90deg, #c0ec63 var(--cooldown, 0%), transparent 0);
-  content: "";
-  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-  opacity: 0.9;
-}
-
-.actor.mom::before {
-  display: none;
-}
-
 .actor-face {
   z-index: 1;
   display: grid;

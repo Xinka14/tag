@@ -136,13 +136,6 @@ export function useGame() {
   function syncActor(actor: Actor) {
     actor.element.style.transform = `translate3d(${actor.x * worldScale}px, ${actor.y * worldScale}px, 0) translate(-50%, -50%)`;
     actor.element.style.setProperty("--diameter", `${actor.radius * 2 * worldScale}px`);
-    if (actor.kind !== "mom" && actor.kind !== "clone") {
-      const maxCooldown = GAME_CONFIG.npcs[actor.kind].cooldown;
-      actor.element.style.setProperty(
-        "--cooldown",
-        `${Math.max(0, Math.min(1, actor.cooldown / maxCooldown)) * 100}%`,
-      );
-    }
   }
 
   function makeActor(kind: ActorKind, x: number, y: number, options?: Partial<Actor>): Actor {

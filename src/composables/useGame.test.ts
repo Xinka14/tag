@@ -20,7 +20,7 @@ describe("game end conditions", () => {
   let elements: {
     className: string;
     remove: ReturnType<typeof vi.fn>;
-    style: { transform: string };
+    style: { transform: string; setProperty: ReturnType<typeof vi.fn> };
   }[];
 
   function runFrame() {
@@ -115,6 +115,25 @@ describe("game end conditions", () => {
     expect(game.phase.value).toBe("running");
     expect(game.caught.value).toEqual([]);
     expect(frames.size).toBe(1);
+  });
+
+  it("does not set cooldown display styles on NPCs or clones", () => {
+    Object.assign(GAME_CONFIG.spawns.sister, { x: 0.5672, y: 0.5 });
+    Object.assign(GAME_CONFIG.npcs.sister, { triggerRange: 175 });
+    const game = useGame();
+    game.startGame();
+    runFrame();
+
+    const npcs = elements.filter(
+      (element) => element.className.startsWith("actor ") && element.className !== "actor mom",
+    );
+    expect(npcs).toHaveLength(5);
+    expect(
+      npcs.every(
+        (element) =>
+          !element.style.setProperty.mock.calls.some(([property]) => property === "--cooldown"),
+      ),
+    ).toBe(true);
   });
 
   it("does not finish when only a clone or some real NPCs are caught", () => {
