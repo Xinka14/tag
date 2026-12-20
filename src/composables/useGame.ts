@@ -462,8 +462,7 @@ export function useGame() {
     actor.wander += (Math.random() - 0.5) * GAME_CONFIG.steering.wanderJitter * dt;
     steerX += Math.cos(actor.wander) * GAME_CONFIG.steering.wander;
     steerY += Math.sin(actor.wander) * GAME_CONFIG.steering.wander;
-    const magnitude = Math.hypot(steerX, steerY);
-    if (magnitude <= GAME_CONFIG.steering.deadZone) return;
+    const magnitude = Math.hypot(steerX, steerY) || 1;
     moveActor(actor, steerX / magnitude, steerY / magnitude, actor.speed * dt);
   }
 

@@ -79,8 +79,6 @@ export const GAME_CONFIG = {
     wallRange: 115,
     separation: 1.2,
     separationRange: 100,
-    // 合力低于此值时静止。
-    deadZone: 0.15,
     wander: 0.46,
     wanderJitter: 2.2,
     // 妈妈眩晕时，预测 NPC 逃跑路线的时间，单位为秒。
