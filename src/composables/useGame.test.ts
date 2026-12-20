@@ -16,7 +16,11 @@ describe("game end conditions", () => {
   let frames: Map<number, FrameRequestCallback>;
   let nextFrame: number;
   let timestamp: number;
-  let elements: { className: string; remove: ReturnType<typeof vi.fn> }[];
+  let elements: {
+    className: string;
+    remove: ReturnType<typeof vi.fn>;
+    style: { transform: string };
+  }[];
 
   function runFrame() {
     const frame = frames.entries().next().value;
@@ -42,7 +46,7 @@ describe("game end conditions", () => {
       createElement: () => {
         const element = {
           className: "",
-          style: { setProperty: vi.fn() },
+          style: { setProperty: vi.fn(), transform: "" },
           classList: { toggle: vi.fn() },
           setAttribute: vi.fn(),
           append: vi.fn(),
@@ -202,5 +206,77 @@ describe("game end conditions", () => {
 
     game.restartGame();
     expect(game.controlsObscured).toEqual({ joystick: false, transform: false });
+  });
+
+  it("escapes a corner while mom is stunned without running into her", () => {
+    Object.assign(GAME_CONFIG.spawns.mom, { x: 0.12, y: 100 / 560 });
+    Object.assign(GAME_CONFIG.spawns.dad, { x: 0.024, y: 24 / 560 });
+    Object.assign(GAME_CONFIG.spawns.brother, { x: 0.18, y: 100 / 560 });
+    Object.assign(GAME_CONFIG.npcs.dad, { speed: originalNpcs.dad.speed });
+    Object.assign(GAME_CONFIG.npcs.brother, { triggerRange: 100 });
+    const game = useGame();
+    game.startGame();
+    runFrame();
+    expect(game.rage.value).toBe(GAME_CONFIG.npcs.brother.hitRage);
+
+    for (let frame = 0; frame < 35; frame++) runFrame();
+
+    const dad = elements.find((element) => element.className === "actor dad");
+    const position = dad?.style.transform.match(/translate3d\(([\d.]+)px, ([\d.]+)px/);
+    expect(position).toBeTruthy();
+    const x = Number(position?.[1]);
+    const y = Number(position?.[2]);
+    expect(Math.hypot(x - 120, y - 100)).toBeGreaterThan(220);
+    expect(x).toBeGreaterThan(300);
+    expect(game.caught.value).not.toContain("dad");
+  });
+
+  it("uses normal steering again as soon as the stun expires", () => {
+    Object.assign(GAME_CONFIG.spawns.mom, { x: 0.12, y: 100 / 560 });
+    Object.assign(GAME_CONFIG.spawns.dad, { x: 0.024, y: 24 / 560 });
+    Object.assign(GAME_CONFIG.spawns.brother, { x: 0.18, y: 100 / 560 });
+    Object.assign(GAME_CONFIG.npcs.dad, { speed: originalNpcs.dad.speed });
+    Object.assign(GAME_CONFIG.npcs.brother, { triggerRange: 100, stunDuration: 0.05 });
+    const stunnedGame = useGame();
+    stunnedGame.startGame();
+    runFrame();
+    runFrame();
+    const stunnedDad = elements.find((element) => element.className === "actor dad");
+    const positionAfterExpiry = stunnedDad?.style.transform;
+
+    frames.clear();
+    elements = [];
+    Object.assign(GAME_CONFIG.npcs.brother, { triggerRange: 0 });
+    const normalGame = useGame();
+    normalGame.startGame();
+    runFrame();
+    runFrame();
+    const normalDad = elements.find((element) => element.className === "actor dad");
+    expect(normalDad?.style.transform).toBe(positionAfterExpiry);
+  });
+
+  it("uses normal steering if money can still move a stunned mom", () => {
+    Object.assign(GAME_CONFIG.spawns.mom, { x: 0.12, y: 100 / 560 });
+    Object.assign(GAME_CONFIG.spawns.dad, { x: 0.024, y: 24 / 560 });
+    Object.assign(GAME_CONFIG.spawns.brother, { x: 0.18, y: 100 / 560 });
+    Object.assign(GAME_CONFIG.npcs.dad, { speed: originalNpcs.dad.speed, triggerRange: 150 });
+    Object.assign(GAME_CONFIG.npcs.brother, { triggerRange: 100 });
+    const stunnedGame = useGame();
+    stunnedGame.startGame();
+    runFrame();
+    runFrame();
+    const stunnedDad = elements.find((element) => element.className === "actor dad");
+    const positionWithStun = stunnedDad?.style.transform;
+    expect(stunnedGame.rage.value).toBe(GAME_CONFIG.npcs.brother.hitRage);
+
+    frames.clear();
+    elements = [];
+    Object.assign(GAME_CONFIG.npcs.brother, { triggerRange: 0 });
+    const normalGame = useGame();
+    normalGame.startGame();
+    runFrame();
+    runFrame();
+    const normalDad = elements.find((element) => element.className === "actor dad");
+    expect(normalDad?.style.transform).toBe(positionWithStun);
   });
 });

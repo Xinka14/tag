@@ -81,5 +81,7 @@ export const GAME_CONFIG = {
     separationRange: 88,
     wander: 0.46,
     wanderJitter: 2.2,
+    // 妈妈眩晕时，预测 NPC 逃跑路线的时间，单位为秒。
+    stunnedEscapeLookahead: 3,
   },
 } as const;

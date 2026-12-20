@@ -32,6 +32,7 @@ export function useGame() {
   let joystickPointer: number | null = null;
   let backgroundMusic: HTMLAudioElement | null = null;
   const activeSoundEffects = new Set<HTMLAudioElement>();
+  const escapeTargets = new WeakMap<Actor, { x: number; y: number }>();
 
   const skillSounds: Partial<Record<CharacterId, string>> = {
     dad: new URL("../assets/audio/dad-skill.mp3", import.meta.url).href,
@@ -353,6 +354,85 @@ export function useGame() {
   }
 
   function steerNpc(actor: Actor, mom: Actor, dt: number) {
+    if (gameSeconds < stunnedUntil && !(forcedToMoney && moneyItem)) {
+      function isClearPath(x: number, y: number) {
+        const dx = x - actor.x;
+        const dy = y - actor.y;
+        const lengthSquared = dx * dx + dy * dy;
+        if (lengthSquared === 0) return true;
+        const closest = Math.max(
+          0,
+          Math.min(1, ((mom.x - actor.x) * dx + (mom.y - actor.y) * dy) / lengthSquared),
+        );
+        const closestX = actor.x + dx * closest - mom.x;
+        const closestY = actor.y + dy * closest - mom.y;
+        return closestX * closestX + closestY * closestY > (actor.radius + mom.radius) ** 2;
+      }
+
+      const currentTarget = escapeTargets.get(actor);
+      if (
+        currentTarget &&
+        currentTarget.x >= actor.radius &&
+        currentTarget.x <= worldWidth - actor.radius &&
+        currentTarget.y >= actor.radius &&
+        currentTarget.y <= worldHeight - actor.radius &&
+        isClearPath(currentTarget.x, currentTarget.y)
+      ) {
+        const dx = currentTarget.x - actor.x;
+        const dy = currentTarget.y - actor.y;
+        const length = Math.hypot(dx, dy);
+        if (length > 0) {
+          moveActor(actor, dx / length, dy / length, Math.min(length, actor.speed * dt));
+          return;
+        }
+      }
+      escapeTargets.delete(actor);
+
+      const minX = actor.radius;
+      const maxX = worldWidth - actor.radius;
+      const minY = actor.radius;
+      const maxY = worldHeight - actor.radius;
+      const targets = [
+        [minX, minY],
+        [minX, maxY],
+        [maxX, minY],
+        [maxX, maxY],
+        [minX, actor.y],
+        [maxX, actor.y],
+        [actor.x, minY],
+        [actor.x, maxY],
+      ];
+      let bestDistance = -Infinity;
+      let bestTarget: { x: number; y: number } | undefined;
+      for (const [targetX, targetY] of targets) {
+        const dx = targetX - actor.x;
+        const dy = targetY - actor.y;
+        const length = Math.hypot(dx, dy);
+        if (length === 0 || !isClearPath(targetX, targetY)) continue;
+        const travel = Math.min(length, actor.speed * GAME_CONFIG.steering.stunnedEscapeLookahead);
+        const stepX = (dx / length) * travel;
+        const stepY = (dy / length) * travel;
+        if (travel === 0) continue;
+        const endX = actor.x + stepX - mom.x;
+        const endY = actor.y + stepY - mom.y;
+        const distance = endX * endX + endY * endY;
+        if (distance > bestDistance) {
+          bestDistance = distance;
+          bestTarget = { x: targetX, y: targetY };
+        }
+      }
+      if (bestTarget) {
+        escapeTargets.set(actor, bestTarget);
+        const dx = bestTarget.x - actor.x;
+        const dy = bestTarget.y - actor.y;
+        const length = Math.hypot(dx, dy);
+        moveActor(actor, dx / length, dy / length, Math.min(length, actor.speed * dt));
+        return;
+      }
+    } else {
+      escapeTargets.delete(actor);
+    }
+
     const dx = actor.x - mom.x;
     const dy = actor.y - mom.y;
     const distance = Math.hypot(dx, dy) || 1;
