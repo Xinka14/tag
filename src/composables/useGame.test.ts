@@ -13,6 +13,7 @@ describe("game end conditions", () => {
   const originalSpawns = structuredClone(GAME_CONFIG.spawns);
   const originalPlayer = { ...GAME_CONFIG.player };
   const originalNpcs = structuredClone(GAME_CONFIG.npcs);
+  const originalSteering = { ...GAME_CONFIG.steering };
   let frames: Map<number, FrameRequestCallback>;
   let nextFrame: number;
   let timestamp: number;
@@ -90,6 +91,7 @@ describe("game end conditions", () => {
     for (const kind of ["dad", "sister", "brother"] as const) {
       Object.assign(GAME_CONFIG.npcs[kind], originalNpcs[kind]);
     }
+    Object.assign(GAME_CONFIG.steering, originalSteering);
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
@@ -278,5 +280,54 @@ describe("game end conditions", () => {
     runFrame();
     const normalDad = elements.find((element) => element.className === "actor dad");
     expect(normalDad?.style.transform).toBe(positionWithStun);
+  });
+
+  it("keeps an NPC still when steering forces nearly cancel", () => {
+    Object.assign(GAME_CONFIG.steering, {
+      player: 0,
+      wall: 2.5,
+      deadZone: 0.15,
+      wander: 0.46,
+      wanderJitter: 0,
+    });
+    Object.assign(GAME_CONFIG.spawns.dad, {
+      x: (115 * (1 - 0.46 / 2.5)) / GAME_CONFIG.world.width,
+      y: 0.5,
+    });
+    const game = useGame();
+    game.startGame();
+    const dad = elements.find((element) => element.className === "actor dad");
+    const initialPosition = dad?.style.transform;
+
+    runFrame();
+    runFrame();
+
+    expect(dad?.style.transform).toBe(initialPosition);
+  });
+
+  it("moves an NPC more slowly when steering forces are weak", () => {
+    Object.assign(GAME_CONFIG.steering, {
+      player: 0,
+      wall: 2.5,
+      deadZone: 0.15,
+      wander: 0.46,
+      wanderJitter: 0,
+    });
+    Object.assign(GAME_CONFIG.spawns.dad, {
+      x: (115 * (1 - 0.76 / 2.5)) / GAME_CONFIG.world.width,
+      y: 0.5,
+    });
+    Object.assign(GAME_CONFIG.npcs.dad, { speed: originalNpcs.dad.speed });
+    const game = useGame();
+    game.startGame();
+    const dad = elements.find((element) => element.className === "actor dad");
+    const initialPosition = Number(dad?.style.transform.match(/translate3d\(([\d.]+)px/)?.[1]);
+
+    runFrame();
+    runFrame();
+
+    const finalPosition = Number(dad?.style.transform.match(/translate3d\(([\d.]+)px/)?.[1]);
+    expect(finalPosition - initialPosition).toBeGreaterThan(0);
+    expect(finalPosition - initialPosition).toBeLessThan(3);
   });
 });
