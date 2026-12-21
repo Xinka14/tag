@@ -7,9 +7,9 @@ import dadCrying from "./assets/dad-crying.jpg";
 import sisterNormal from "./assets/sister-normal.jpg";
 import sisterScared from "./assets/sister-scared.jpg";
 import sisterCrying from "./assets/sister-crying.jpg";
-import brotherNormal from "./assets/brother-normal.png";
-import brotherScared from "./assets/brother-scared.png";
-import brotherCrying from "./assets/brother-crying.png";
+import brotherNormal from "./assets/brother-normal.jpg";
+import brotherScared from "./assets/brother-scared.jpg";
+import brotherCrying from "./assets/brother-crying.jpg";
 
 export const CHARACTER_ASSETS = {
   mom: { normal: momNormal, transformed: momTransformed, happy: momHappy },
