@@ -22,6 +22,14 @@ describe("game end conditions", () => {
     remove: ReturnType<typeof vi.fn>;
     style: { transform: string; setProperty: ReturnType<typeof vi.fn> };
   }[];
+  let audioInstances: {
+    volume: number;
+    loop: boolean;
+    currentTime: number;
+    addEventListener: ReturnType<typeof vi.fn>;
+    play: ReturnType<typeof vi.fn>;
+    pause: ReturnType<typeof vi.fn>;
+  }[];
 
   function runFrame() {
     const frame = frames.entries().next().value;
@@ -36,6 +44,7 @@ describe("game end conditions", () => {
     nextFrame = 0;
     timestamp = 1000;
     elements = [];
+    audioInstances = [];
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
       const id = ++nextFrame;
       frames.set(id, callback);
@@ -64,11 +73,12 @@ describe("game end conditions", () => {
         volume = 0;
         loop = false;
         currentTime = 0;
-        addEventListener() {}
-        play() {
-          return Promise.resolve();
+        addEventListener = vi.fn();
+        play = vi.fn(() => Promise.resolve());
+        pause = vi.fn();
+        constructor() {
+          audioInstances.push(this);
         }
-        pause() {}
       },
     );
     vi.spyOn(Math, "random").mockReturnValue(0.5);
@@ -96,7 +106,7 @@ describe("game end conditions", () => {
     vi.unstubAllGlobals();
   });
 
-  it("finishes immediately when all real NPCs are caught and can start a new game", () => {
+  it("finishes immediately without interrupting the final caught sound and can start a new game", () => {
     Object.assign(GAME_CONFIG.player, { speed: originalPlayer.speed });
     for (const kind of ["dad", "sister", "brother"] as const) {
       Object.assign(GAME_CONFIG.spawns[kind], { x: 0.75, y: 0.5 });
@@ -110,6 +120,7 @@ describe("game end conditions", () => {
     expect(game.phase.value).toBe("finished");
     expect(game.elapsed.value).toBe(GAME_CONFIG.gameDurationSeconds - 1);
     expect(frames.size).toBe(0);
+    expect(audioInstances.at(-1)?.pause).not.toHaveBeenCalled();
 
     game.startGame();
     expect(game.phase.value).toBe("running");

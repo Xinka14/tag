@@ -40,9 +40,9 @@ export function useGame() {
     brother: new URL("../assets/audio/brother-skill.mp3", import.meta.url).href,
   };
   const caughtSounds: Partial<Record<CharacterId, string>> = {
-    dad: new URL("../assets/audio/dad-caught.wav", import.meta.url).href,
-    sister: new URL("../assets/audio/sister-caught.wav", import.meta.url).href,
-    brother: new URL("../assets/audio/brother-caught.wav", import.meta.url).href,
+    dad: new URL("../assets/audio/dad-caught.mp3", import.meta.url).href,
+    sister: new URL("../assets/audio/sister-caught.mp3", import.meta.url).href,
+    brother: new URL("../assets/audio/brother-caught.mp3", import.meta.url).href,
   };
 
   function playSoundEffect(url: string | undefined) {
@@ -342,7 +342,6 @@ export function useGame() {
     phase.value = "finished";
     transformedUntil = 0;
     stopBackgroundMusic();
-    stopSoundEffects();
     cancelAnimationFrame(rafId);
   }
 
