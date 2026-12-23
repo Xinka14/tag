@@ -39,16 +39,22 @@ export const GAME_CONFIG = {
   // 三个 NPC 的追逐、技能冷却和触发参数。
   npcs: {
     // 爸爸会丢钱干扰玩家，触发范围单位为像素。
-    dad: { speed: 210, radius: 25, cooldown: 8, triggerRange: 200, moneyRage: 10 },
+    dad: {
+      speed: 210,
+      radius: 25,
+      cooldown: 8,
+      triggerRange: 250,
+      moneyRage: 10,
+    },
     // 姐姐会召唤分身，并有概率和分身交换位置。
     sister: {
       speed: 230,
       radius: 25,
       cooldown: 9,
-      triggerRange: 175,
+      triggerRange: 200,
       cloneCount: 2,
       cloneDuration: 3,
-      cloneRage: 20,
+      cloneRage: 5,
       swapChance: 0.8,
     },
     // 弟弟会踢足球，击中玩家后进入眩晕状态。

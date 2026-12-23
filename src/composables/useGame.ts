@@ -271,7 +271,7 @@ export function useGame() {
     const clones: Actor[] = [];
     for (let index = 0; index < GAME_CONFIG.npcs.sister.cloneCount; index += 1) {
       const angle = Math.random() * Math.PI * 2;
-      const distance = sister.radius * 2.8;
+      const distance = sister.radius * 5;
       clones.push(
         makeActor(
           "clone",
