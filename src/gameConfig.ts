@@ -40,29 +40,29 @@ export const GAME_CONFIG = {
   npcs: {
     // 爸爸会丢钱干扰玩家，触发范围单位为像素。
     dad: {
-      speed: 210,
+      speed: 200,
       radius: 25,
-      cooldown: 8,
-      triggerRange: 250,
-      moneyRage: 10,
+      cooldown: 10,
+      triggerRange: 200,
+      moneyRage: 5,
     },
     // 姐姐会召唤分身，并有概率和分身交换位置。
     sister: {
-      speed: 230,
+      speed: 220,
       radius: 25,
-      cooldown: 9,
+      cooldown: 10,
       triggerRange: 200,
       cloneCount: 2,
       cloneDuration: 3,
-      cloneRage: 5,
+      cloneRage: 10,
       swapChance: 0.8,
     },
     // 弟弟会踢足球，击中玩家后进入眩晕状态。
     brother: {
-      speed: 220,
+      speed: 210,
       radius: 15,
       cooldown: 10,
-      triggerRange: 150,
+      triggerRange: 175,
       stunDuration: 3,
       transformStunDuration: 1,
       hitRage: 15,
