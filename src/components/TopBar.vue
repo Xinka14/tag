@@ -53,8 +53,7 @@ const capturedAssets = {
       aria-label="暂停游戏"
       @click="$emit('togglePause')"
     >
-      <span>{{ phase === "paused" ? "▶" : "Ⅱ" }}</span
-      >{{ pauseLabel }}
+      <span>{{ phase === "paused" ? "▶" : "Ⅱ" }}</span>{{ pauseLabel }}
     </button>
   </header>
 </template>
