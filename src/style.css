@@ -430,11 +430,6 @@ button {
   background: #f5c756;
 }
 
-.actor.clone {
-  opacity: 0.88;
-  filter: saturate(0.8);
-}
-
 .actor.transformed {
   z-index: 5;
   border-color: #ff704e;
