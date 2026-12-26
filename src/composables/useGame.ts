@@ -31,7 +31,12 @@ export function useGame() {
   let moneyItem: Item | null = null;
   let joystickPointer: number | null = null;
   let backgroundMusic: HTMLAudioElement | null = null;
-  const activeSoundEffects = new Set<HTMLAudioElement>();
+  let audioContext: AudioContext | null = null;
+  let audioContextReady: Promise<void> = Promise.resolve();
+  let soundEffectsLoading: Promise<void> | null = null;
+  let soundEffectGeneration = 0;
+  const soundEffectBuffers = new Map<string, AudioBuffer>();
+  const activeSoundEffects = new Set<AudioBufferSourceNode>();
   const escapeTargets = new WeakMap<Actor, { x: number; y: number }>();
 
   const skillSounds: Partial<Record<CharacterId, string>> = {
@@ -45,15 +50,85 @@ export function useGame() {
     brother: new URL("../assets/audio/brother-caught.mp3", import.meta.url).href,
   };
 
+  function initializeSoundEffects() {
+    audioContext ??= new AudioContext();
+    const context = audioContext;
+    if (context.state !== "running") {
+      audioContextReady = context.resume().catch((error: unknown) => {
+        console.warn("音效上下文恢复失败", error);
+      });
+    }
+
+    if (soundEffectsLoading) return;
+    const urls = [
+      ...new Set(
+        [...Object.values(skillSounds), ...Object.values(caughtSounds)].filter(
+          (url): url is string => url !== undefined,
+        ),
+      ),
+    ].filter((url) => !soundEffectBuffers.has(url));
+    soundEffectsLoading = Promise.allSettled(
+      urls.map(async (url) => {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}: ${url}`);
+        soundEffectBuffers.set(url, await context.decodeAudioData(await response.arrayBuffer()));
+      }),
+    )
+      .then((results) => {
+        results.forEach((result, index) => {
+          if (result.status === "rejected")
+            console.error(`音效加载失败：${urls[index]}`, result.reason);
+        });
+      })
+      .finally(() => {
+        soundEffectsLoading = null;
+      });
+  }
+
   function playSoundEffect(url: string | undefined) {
     if (!url) return;
-    const audio = new Audio(url);
-    audio.volume = 0.8;
-    activeSoundEffects.add(audio);
-    audio.addEventListener("ended", () => activeSoundEffects.delete(audio), { once: true });
-    audio.play().catch((error: unknown) => {
-      console.warn("技能或抓捕音效播放失败", error);
-    });
+    if (!audioContext) {
+      console.warn("音效上下文尚未初始化");
+      return;
+    }
+    const context = audioContext;
+    const contextReady = audioContextReady;
+    const loading = soundEffectsLoading ?? Promise.resolve();
+    const generation = soundEffectGeneration;
+    void Promise.all([contextReady, loading])
+      .then(() => {
+        if (generation !== soundEffectGeneration) return;
+        if (context.state !== "running") {
+          console.warn("音效上下文未运行，无法播放音效");
+          return;
+        }
+        const buffer = soundEffectBuffers.get(url);
+        if (!buffer) {
+          console.warn(`音效尚未加载：${url}`);
+          return;
+        }
+
+        const source = context.createBufferSource();
+        const gain = context.createGain();
+        source.buffer = buffer;
+        gain.gain.value = 0.8;
+        source.connect(gain);
+        gain.connect(context.destination);
+        source.addEventListener(
+          "ended",
+          () => {
+            activeSoundEffects.delete(source);
+            source.disconnect();
+            gain.disconnect();
+          },
+          { once: true },
+        );
+        activeSoundEffects.add(source);
+        source.start(0);
+      })
+      .catch((error: unknown) => {
+        console.warn("音效播放失败", error);
+      });
   }
 
   function startBackgroundMusic() {
@@ -74,9 +149,10 @@ export function useGame() {
   }
 
   function stopSoundEffects() {
-    for (const audio of activeSoundEffects) {
-      audio.pause();
-      audio.currentTime = 0;
+    soundEffectGeneration += 1;
+    for (const source of activeSoundEffects) {
+      source.stop();
+      source.disconnect();
     }
     activeSoundEffects.clear();
   }
@@ -687,6 +763,7 @@ export function useGame() {
     if (phase.value === "ready" || phase.value === "finished") resetGame(true);
     else if (phase.value === "paused") phase.value = "running";
     if (phase.value === "running") {
+      initializeSoundEffects();
       startBackgroundMusic();
       beginLoop();
     }
@@ -694,6 +771,7 @@ export function useGame() {
 
   function restartGame() {
     resetGame(true);
+    initializeSoundEffects();
     startBackgroundMusic();
     beginLoop();
   }
@@ -708,6 +786,7 @@ export function useGame() {
     } else if (phase.value === "paused") {
       phase.value = "running";
       pauseLabel.value = "暂停";
+      initializeSoundEffects();
       startBackgroundMusic();
       beginLoop();
     }
@@ -797,6 +876,11 @@ export function useGame() {
     cancelAnimationFrame(rafId);
     stopBackgroundMusic();
     stopSoundEffects();
+    if (audioContext) {
+      audioContext.close().catch((error: unknown) => {
+        console.warn("音效上下文关闭失败", error);
+      });
+    }
     window.removeEventListener("resize", handleResize);
     document.removeEventListener("visibilitychange", handleVisibility);
     clearWorld();

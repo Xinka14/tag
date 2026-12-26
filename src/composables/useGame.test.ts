@@ -30,6 +30,14 @@ describe("game end conditions", () => {
     play: ReturnType<typeof vi.fn>;
     pause: ReturnType<typeof vi.fn>;
   }[];
+  let audioContexts: {
+    state: string;
+    resume: ReturnType<typeof vi.fn>;
+    decodeAudioData: ReturnType<typeof vi.fn>;
+    createBufferSource: ReturnType<typeof vi.fn>;
+    sources: { start: ReturnType<typeof vi.fn> }[];
+  }[];
+  let fetchMock: ReturnType<typeof vi.fn>;
 
   function runFrame() {
     const frame = frames.entries().next().value;
@@ -45,6 +53,7 @@ describe("game end conditions", () => {
     timestamp = 1000;
     elements = [];
     audioInstances = [];
+    audioContexts = [];
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
       const id = ++nextFrame;
       frames.set(id, callback);
@@ -81,6 +90,46 @@ describe("game end conditions", () => {
         }
       },
     );
+    vi.stubGlobal(
+      "AudioContext",
+      class {
+        state = "suspended";
+        destination = {};
+        sources: { start: ReturnType<typeof vi.fn> }[] = [];
+        resume = vi.fn(() => {
+          this.state = "running";
+          return Promise.resolve();
+        });
+        decodeAudioData = vi.fn(async () => ({}) as AudioBuffer);
+        createBufferSource = vi.fn(() => {
+          const source = {
+            buffer: null as AudioBuffer | null,
+            connect: vi.fn(),
+            start: vi.fn(),
+            stop: vi.fn(),
+            disconnect: vi.fn(),
+            addEventListener: vi.fn(),
+          };
+          this.sources.push(source);
+          return source;
+        });
+        createGain = vi.fn(() => ({
+          gain: { value: 0 },
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+        }));
+        close = vi.fn(() => Promise.resolve());
+        constructor() {
+          audioContexts.push(this);
+        }
+      },
+    );
+    fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      arrayBuffer: async () => new ArrayBuffer(1),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
     vi.spyOn(Math, "random").mockReturnValue(0.5);
     Object.assign(GAME_CONFIG.player, { speed: 0 });
     for (const npc of Object.values(GAME_CONFIG.npcs)) {
@@ -106,7 +155,7 @@ describe("game end conditions", () => {
     vi.unstubAllGlobals();
   });
 
-  it("finishes immediately without interrupting the final caught sound and can start a new game", () => {
+  it("finishes immediately without interrupting the final caught sound and can start a new game", async () => {
     Object.assign(GAME_CONFIG.player, { speed: originalPlayer.speed });
     for (const kind of ["dad", "sister", "brother"] as const) {
       Object.assign(GAME_CONFIG.spawns[kind], { x: 0.75, y: 0.5 });
@@ -120,12 +169,32 @@ describe("game end conditions", () => {
     expect(game.phase.value).toBe("finished");
     expect(game.elapsed.value).toBe(GAME_CONFIG.gameDurationSeconds - 1);
     expect(frames.size).toBe(0);
-    expect(audioInstances.at(-1)?.pause).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(audioContexts[0].sources).toHaveLength(3));
+    expect(audioContexts[0].sources.every((source) => source.start.mock.calls.length === 1)).toBe(
+      true,
+    );
 
     game.startGame();
     expect(game.phase.value).toBe("running");
     expect(game.caught.value).toEqual([]);
     expect(frames.size).toBe(1);
+  });
+
+  it("preloads sound effects into one audio context and reuses it", async () => {
+    Object.assign(GAME_CONFIG.spawns.sister, { x: 0.5672, y: 0.5 });
+    Object.assign(GAME_CONFIG.npcs.sister, { triggerRange: 175 });
+    const game = useGame();
+    game.startGame();
+
+    expect(audioContexts).toHaveLength(1);
+    expect(audioContexts[0].resume).toHaveBeenCalledOnce();
+    runFrame();
+    await vi.waitFor(() => expect(audioContexts[0].sources[0]?.start).toHaveBeenCalledWith(0));
+
+    expect(audioContexts[0].decodeAudioData).toHaveBeenCalledTimes(6);
+    game.restartGame();
+    expect(audioContexts).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
   });
 
   it("does not set cooldown display styles on NPCs or clones", () => {
